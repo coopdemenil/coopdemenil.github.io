@@ -26,22 +26,7 @@ function escapeHtml(s) {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-const fmtEuro = (n) => `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} €`;
 const fmtDate = (d) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
-
-function renderContributions(s) {
-  const rows = s.recent.map(r => `
-      <li class="${r.amount > 0 ? 'paid' : 'missing'}">
-        <span>${escapeHtml(r.label)}</span><span>${r.amount > 0 ? fmtEuro(r.amount) : '—'}</span>
-      </li>`).join('');
-  return `
-    <dl class="stats">
-      <div><dt>Dernière contribution</dt><dd>${fmtEuro(s.last.amount)} <span class="muted">· ${fmtDate(s.last.date)}</span></dd></div>
-      <div><dt>Total</dt><dd>${fmtEuro(s.totalAmount)} <span class="muted">· ${s.count} contribution${s.count > 1 ? 's' : ''}</span></dd></div>
-    </dl>
-    <p class="contrib ${s.upToDate ? 'ok' : 'ko'}">${s.upToDate ? 'À jour ce mois-ci' : 'Pas de contribution ce mois-ci'}</p>
-    <ul class="months">${rows}</ul>`;
-}
 
 function renderMember(id) {
   stopScanner();
@@ -53,14 +38,12 @@ function renderMember(id) {
     card.innerHTML = `<h2>Carte inconnue</h2><p class="muted">Aucun contributeur avec le pseudo « ${escapeHtml(id)} ».</p>`;
   } else {
     const s = summarizeContributions(transactions, m.id);
-    card.className = `member ${s.upToDate ? 'uptodate' : 'late'}`;
+    card.className = 'member';
     card.innerHTML = `
       <button class="share-icon" type="button" aria-label="Partager la carte" title="Partager la carte"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-8"/></svg></button>
       <p class="label">${escapeHtml(m.id)}</p>
       <h2>${escapeHtml(m.name)}</h2>
-      <p class="since">Sociétaire depuis le ${fmtDate(s.first.date)}</p>
-      <p class="badge">${escapeHtml(m.tier)}</p>
-      ${renderContributions(s)}`;
+      <p class="since">Sociétaire depuis le ${fmtDate(s.first.date)}</p>`;
     shareTarget = { name: m.name, url: memberCardUrl(m, s) };
   }
   showScreen('result');

@@ -41,16 +41,6 @@ button.primary { width: 100%; margin-top: 16px; }
 .member .label { margin: 0; text-transform: uppercase; font-size: .75rem;
   letter-spacing: .08em; color: var(--muted); }
 .member h2 { margin: 4px 0 12px; font-size: 2rem; line-height: 1.1; }
-.member .badge { display: inline-block; margin: 0; padding: 4px 12px; border-radius: 999px;
-  color: #fff; font-weight: 600; text-transform: capitalize; }
-.member.adherent { border-color: var(--adherent); }
-.member.adherent .badge { background: var(--adherent); }
-.member.societaire { border-color: var(--societaire); }
-.member.societaire .badge { background: var(--societaire); }
-.member.uptodate { border-color: var(--accent); }
-.member.uptodate .badge { background: var(--accent); }
-.member.late { border-color: var(--danger); }
-.member.late .badge { background: var(--muted); }
 .member.unknown { border-color: var(--danger); }
 .member.unknown h2 { color: var(--danger); }
 
@@ -79,16 +69,7 @@ button.primary { width: 100%; margin-top: 16px; }
 label.secondary { display: block; text-align: center; padding: 12px; margin-top: 10px;
   border: 1px solid var(--accent); border-radius: 12px; color: var(--accent); cursor: pointer; }
 
-/* Contributions */
-.contrib { margin: 16px 0 4px; font-weight: 600; }
-.contrib.ok { color: var(--accent); }
-.contrib.ko { color: var(--danger); }
-.contrib.none { color: var(--muted); font-weight: 400; }
 .small { font-size: .85rem; margin: 0 0 8px; }
-.months { list-style: none; margin: 0; padding: 0; }
-.months li { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.12); }
-.months li.missing { color: var(--muted); }
-.months li.paid span:last-child { font-weight: 600; }
 
 /* Connexion */
 .login { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
@@ -97,14 +78,8 @@ label.secondary { display: block; text-align: center; padding: 12px; margin-top:
 .login .check { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .95rem; }
 .login-error { margin: 0; color: var(--danger); font-weight: 600; min-height: 1.4em; }
 
-/* Fiche : depuis + chiffres clés */
+/* Fiche : sociétaire depuis */
 .member .since { margin: 0 0 10px; font-weight: 600; }
-.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 0; }
-.stats div { background: rgba(255,255,255,.06); border-radius: 10px; padding: 10px 12px; }
-.stats dt { margin: 0; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.stats dd { margin: 4px 0 0; font-size: 1.15rem; font-weight: 700; }
-.stats dd .muted { font-size: .85rem; font-weight: 400; }
-.contrib { margin-top: 12px; }
 
 /* Bannière d'installation */
 .install { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 12px; padding: 12px 12px 12px 14px;
@@ -132,7 +107,7 @@ header.brand h1 { line-height: 1.15; }
 .logo { transition: transform .1s; }
 
 /* Typographie inspirée du logo : capitales géométriques grasses */
-h1, h2, h3, .member .label, .stats dt, .badge { font-family: "Jost", "Futura", sans-serif; }
+h1, h2, h3, .member .label { font-family: "Jost", "Futura", sans-serif; }
 h1, h2, h3 { font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
 h1 { font-size: 1.3rem; }
 .member h2 { font-size: 1.7rem; }
@@ -160,7 +135,7 @@ a { color: #fff; }
 .center { text-align: center; }
 
 /* Fiche ouverte (après scan ou toucher d'une carte) : même bordure blanche que les cartes */
-.member, .member.uptodate, .member.late, .member.unknown { border: 3px solid #fff; border-radius: 16px; }
+.member, .member.unknown { border: 3px solid #fff; border-radius: 16px; }
 
 /* Fiche : retour aux cartes sous « Scanner une autre carte » */
 .back-cards { margin: 12px 0 0; }
@@ -202,5 +177,3 @@ footer#home-links a { color: var(--accent); }
 .help .note { color: var(--muted); font-size: .85rem; }
 .help .close { display: block; margin: 12px auto 0; padding: 8px 22px; font-size: .9rem; }
 
-/* Étiquette du palier : texte plus petit, casse d'origine (pas de majuscule à chaque mot) */
-.member .badge { font-size: .8rem; text-transform: none; }
