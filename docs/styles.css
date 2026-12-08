@@ -91,6 +91,7 @@ label.secondary { display: block; text-align: center; padding: 12px; margin-top:
 .install-steps { margin: 6px 0 0; padding-left: 20px; }
 .install-steps li { margin: 4px 0; }
 .install-btn { display: block; margin-top: 8px; padding: 10px 14px; }
+.install .note { display: block; margin-top: 6px; color: var(--muted); font-size: .85rem; }
 
 /* En-tête avec logo */
 header.brand { display: flex; align-items: center; gap: 14px; }
