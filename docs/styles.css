@@ -138,7 +138,7 @@ a { color: #fff; }
 /* Fiche ouverte (après scan ou toucher d'une carte) : même bordure blanche que les cartes */
 .member, .member.unknown { border: 3px solid #fff; border-radius: 16px; }
 
-/* Fiche : retour aux cartes sous « Scanner une autre carte » */
+/* Fiche : lien « Toutes les cartes » sous « Scanner une autre carte » */
 .back-cards { margin: 12px 0 0; }
 
 /* Vert de la Coop : cadre du scanner et liens de l'accueil */
