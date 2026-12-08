@@ -44,6 +44,17 @@ if (isIOS) {
   return;
 }
 
+// Android : instructions manuelles par défaut, remplacées par le bouton Installer
+// si le navigateur envoie beforeinstallprompt (il ne le fait pas toujours).
+if (/Android/.test(ua)) {
+  show(`<strong>Ajouter à l'écran d'accueil</strong>
+    <ol class="install-steps">
+      <li>Dans Chrome, appuie sur <span class="ios-key" aria-label="Menu">⋮</span> en haut à droite</li>
+      <li>Puis sur « Ajouter à l'écran d'accueil » ou « Installer l'application »</li>
+    </ol>
+    <span class="note">Avec Samsung Internet : menu <span class="ios-key" aria-label="Menu">≡</span> → « Ajouter la page à » → « Écran d'accueil ».</span>`);
+}
+
 // Android / Chrome / Edge : l'événement n'arrive que si le site est installable.
 let deferred = null;
 window.addEventListener('beforeinstallprompt', (e) => {
