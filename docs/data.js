@@ -94,7 +94,8 @@ async function loadTransactions() {
   }
 }
 
-// Un sociétaire par pseudo : nom et palier pris sur la contribution la plus récente.
+// Un sociétaire par pseudo : nom pris sur la contribution la plus récente.
+// Palier : toujours « Cotisation mensuelle », même si la dernière contribution est un don ponctuel.
 // Un pseudo qui n'a fait que des dons ponctuels (jamais de cotisation mensuelle) n'est pas sociétaire.
 function membersFrom(transactions) {
   const byHandle = {};
@@ -109,6 +110,7 @@ function membersFrom(transactions) {
   }
   return Object.values(byHandle)
     .filter(m => hasMonthly.has(m.id))
+    .map(m => ({ ...m, tier: TIER_MONTHLY }))
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 }
 
