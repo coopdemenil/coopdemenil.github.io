@@ -34,8 +34,11 @@ function renderMember(id) {
   const card = $('#member');
   shareTarget = null;
   if (!m) {
+    const isOneOffDonor = transactions.some(t => t.handle === id);
     card.className = 'member unknown';
-    card.innerHTML = `<h2>Carte inconnue</h2><p class="muted">Aucun contributeur avec le pseudo « ${escapeHtml(id)} ».</p>`;
+    card.innerHTML = isOneOffDonor
+      ? `<h2>Pas sociétaire</h2><p class="muted">« ${escapeHtml(id)} » n'a fait que des dons ponctuels, sans cotisation mensuelle.</p>`
+      : `<h2>Carte inconnue</h2><p class="muted">Aucun contributeur avec le pseudo « ${escapeHtml(id)} ».</p>`;
   } else {
     const s = summarizeContributions(transactions, m.id);
     card.className = 'member';
