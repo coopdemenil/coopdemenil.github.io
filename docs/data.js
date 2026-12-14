@@ -95,16 +95,21 @@ async function loadTransactions() {
 }
 
 // Un sociétaire par pseudo : nom et palier pris sur la contribution la plus récente.
+// Un pseudo qui n'a fait que des dons ponctuels (jamais de cotisation mensuelle) n'est pas sociétaire.
 function membersFrom(transactions) {
   const byHandle = {};
+  const hasMonthly = new Set();
   for (const t of transactions) {
     if (!t.contribution || !t.credit) continue;
+    if (t.tier === TIER_MONTHLY) hasMonthly.add(t.handle);
     const m = byHandle[t.handle];
     if (!m || t.date > m.lastDate) {
       byHandle[t.handle] = { id: t.handle, name: t.name || t.handle, tier: t.tier, lastDate: t.date };
     }
   }
-  return Object.values(byHandle).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  return Object.values(byHandle)
+    .filter(m => hasMonthly.has(m.id))
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 }
 
 const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;

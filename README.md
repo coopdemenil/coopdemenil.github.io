@@ -181,6 +181,7 @@ Première brique, sans Apps Script : une page web statique dans [`docs/`](docs/)
 - Les remboursements (`Credit/Debit = DEBIT`, montant négatif) se soustraient du mois où ils tombent. Un mois est « payé » si son montant net est positif.
 - Si la colonne « Is Reversed » existe et est remplie, la ligne est ignorée.
 - Nom et palier d'un contributeur viennent de sa contribution créditée la plus récente. Un sociétaire qui a cotisé puis fait un don ponctuel en dernier apparaît donc en « Don ponctuel ».
+- Seuls les pseudos ayant au moins une cotisation mensuelle créditée sont sociétaires. Un pseudo qui n'a fait que des dons ponctuels n'a pas de carte : il n'apparaît pas dans la liste des cartes et son scan affiche « Pas sociétaire ».
 
 ## Rendre le Sheet lisible par l'app
 
