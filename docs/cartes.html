@@ -49,7 +49,7 @@
   <script src="./data.js"></script>
   <script>
     (async () => {
-      const { configure, loadTransactions, membersFrom } = window.CoopData;
+      const { configure, loadTransactions, societairesFrom } = window.CoopData;
       const src = document.getElementById('source');
       const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -57,7 +57,7 @@
         configure(config);
         src.textContent = 'Chargement…';
         const tx = await loadTransactions();
-        const members = membersFrom(tx.transactions);
+        const members = societairesFrom(tx.transactions); // sans les dons ponctuels
         src.textContent = tx.ok ? `${members.length} sociétaires` : 'Onglet Transactions injoignable : ' + tx.error;
         src.className = 'source ' + (tx.ok ? 'sheet' : 'demo');
         const base = location.origin + location.pathname.replace(/cartes(\.html)?$/, '');

@@ -100,11 +100,21 @@ function membersFrom(transactions) {
   for (const t of transactions) {
     if (!t.contribution || !t.credit) continue;
     const m = byHandle[t.handle];
+    // cotisant : au moins une cotisation mensuelle, même si la dernière contribution est un don.
+    const cotisant = (m && m.cotisant) || t.tier === TIER_MONTHLY;
     if (!m || t.date > m.lastDate) {
-      byHandle[t.handle] = { id: t.handle, name: t.name || t.handle, tier: t.tier, lastDate: t.date };
+      byHandle[t.handle] = { id: t.handle, name: t.name || t.handle, tier: t.tier, lastDate: t.date, cotisant };
+    } else {
+      m.cotisant = cotisant;
     }
   }
   return Object.values(byHandle).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+}
+
+// Liste des sociétaires : uniquement les cotisants. Quelqu'un qui n'a fait que des dons
+// ponctuels n'y figure pas (sa fiche reste consultable par son QR ou par ?id=).
+function societairesFrom(transactions) {
+  return membersFrom(transactions).filter(m => m.cotisant).map(m => ({ ...m, tier: TIER_MONTHLY }));
 }
 
 const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -148,5 +158,5 @@ function extractId(raw) {
   return /^[a-z0-9][a-z0-9._-]{0,80}$/.test(id) ? id : null;
 }
 
-window.CoopData = { configure, loadTransactions, membersFrom, summarizeContributions, extractId };
+window.CoopData = { configure, loadTransactions, membersFrom, societairesFrom, summarizeContributions, extractId };
 })();

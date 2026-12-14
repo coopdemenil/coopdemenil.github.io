@@ -173,7 +173,7 @@ Première brique, sans Apps Script : une page web statique dans [`docs/`](docs/)
 - **Identifiant d'une carte** : le pseudo Open Collective du contributeur, colonne « Opposite Account Handle » (ex. `max73`). C'est ce que le QR code encode, sous la forme `https://coopdemenil.github.io/?id=max73`.
 - **Ce qu'affiche l'app après un scan** : le nom du contributeur, son palier, réduit à deux valeurs : « Cotisation mensuelle » dès que la description Open Collective se termine par un palier entre parenthèses (« Cotisation mensuelle », « Précaires, étudiants, RSA… », etc.), sinon « Don ponctuel », « À jour ce mois-ci » ou « Pas de contribution ce mois-ci », la date et le montant de la dernière contribution, et le montant net des 6 derniers mois.
 - **Route `?id=<pseudo>`** : affiche directement la fiche, pour un QR scanné avec l'app caméra native du téléphone.
-- **Cartes de test** : https://coopdemenil.github.io/cartes liste les sociétaires avec leur QR, une recherche par nom ou pseudo, et ouvre la fiche d'un sociétaire au toucher.
+- **Cartes de test** : https://coopdemenil.github.io/cartes liste les sociétaires avec leur QR, une recherche par nom ou pseudo, et ouvre la fiche d'un sociétaire au toucher. Seuls les contributeurs ayant au moins une cotisation mensuelle y figurent : ceux qui n'ont fait que des dons ponctuels n'apparaissent ni dans la liste ni dans le compteur de sociétaires (leur fiche reste accessible par leur QR ou par `?id=`).
 
 ## Règles de calcul
 
@@ -194,7 +194,7 @@ Pour mettre à jour les données : réexporter les transactions depuis Open Coll
 
 Point RGPD : avec le mode « lien public », toute personne connaissant l'URL du Sheet peut lire la liste des contributeurs et leurs montants. Les noms sont les pseudos publics Open Collective, il n'y a ni email ni téléphone. La version Apps Script décrite plus haut remplace ce partage public par un script qui lit la feuille à la place de l'utilisateur.
 
-## Partager une carte de membre
+## Partager une carte de sociétaire
 
 Sur la fiche d'un sociétaire (après un scan ou en touchant sa carte), le bouton **Partager la carte** ouvre la feuille de partage du téléphone (Messages, WhatsApp, email…) ou, à défaut, copie le lien.
 
