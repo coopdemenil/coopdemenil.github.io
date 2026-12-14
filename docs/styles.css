@@ -126,7 +126,7 @@ button:disabled { opacity: .5; }
 /* Liens en blanc */
 a { color: #fff; }
 
-/* Page carte de membre (lien partagé) */
+/* Page carte de sociétaire (lien partagé) */
 .big-card { max-width: 360px; margin: 8px auto 12px; padding: 24px 20px; }
 .big-card .flower { width: 72px; height: 72px; }
 .big-card h2 { margin: 8px 0 0; font-size: 1.6rem; }
@@ -160,7 +160,7 @@ footer#home-links a { color: var(--accent); }
 .member .label { padding-right: 52px; }
 .member .label, .member h2 { padding-right: 48px; }
 
-/* Carte de membre : lien + fenêtre d'explications pour l'écran d'accueil */
+/* Carte de sociétaire : lien + fenêtre d'explications pour l'écran d'accueil */
 .add-home { color: var(--accent); font-weight: 600; }
 .help { width: min(84vw, 340px); padding: 18px 18px 14px; color: var(--fg); background: var(--card);
   border: 2px solid #fff; border-radius: 14px; font-size: .95rem; }

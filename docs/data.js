@@ -94,7 +94,7 @@ async function loadTransactions() {
   }
 }
 
-// Un membre par pseudo : nom et palier pris sur la contribution la plus récente.
+// Un sociétaire par pseudo : nom et palier pris sur la contribution la plus récente.
 function membersFrom(transactions) {
   const byHandle = {};
   for (const t of transactions) {
