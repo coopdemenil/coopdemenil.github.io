@@ -1,4 +1,4 @@
-# Coop — Cartes membres avec QR code
+# Coop — Cartes sociétaires avec QR code
 
 Objectif : imprimer des cartes papier avec QR code, rattacher chaque carte à un email / téléphone, distinguer deux statuts (adhérent / sociétaire), relier le tout à un Google Sheet synchronisé avec Open Collective, et pouvoir scanner une carte au comptoir pour voir les contributions mensuelles.
 
@@ -10,7 +10,7 @@ Choix : tout tient dans un Google Sheet + un Google Apps Script. Pas de serveur,
 
 Un seul fichier, trois onglets.
 
-- **Membres** : `id` (UUID aléatoire, jamais un numéro séquentiel), `nom`, `email`, `téléphone`, `statut` (`adhérent` ou `sociétaire`), `date_carte`, optionnellement `oc_slug`.
+- **Sociétaires** : `id` (UUID aléatoire, jamais un numéro séquentiel), `nom`, `email`, `téléphone`, `statut` (`adhérent` ou `sociétaire`), `date_carte`, optionnellement `oc_slug`.
 - **Contributions** : rempli automatiquement depuis Open Collective. Colonnes `date`, `email`, `montant`, `devise`, `palier`, `fréquence`.
 - **Config** : slug du collectif, nombre de mois affichés, etc.
 
@@ -38,8 +38,8 @@ query ($slug: String!, $dateFrom: DateTime) {
 
 - Token personnel Open Collective : réglages du compte, section développeurs.
 - Stocker le token dans `PropertiesService.getScriptProperties()`, jamais dans la feuille ni dans le code.
-- Rapprochement membre ↔ contribution par email.
-- **À vérifier** : l'email du contributeur n'est renvoyé que si le token appartient à un admin du collectif. Tester dans l'explorateur GraphQL avant de construire dessus. Secours : colonne `oc_slug` dans Membres.
+- Rapprochement sociétaire ↔ contribution par email.
+- **À vérifier** : l'email du contributeur n'est renvoyé que si le token appartient à un admin du collectif. Tester dans l'explorateur GraphQL avant de construire dessus. Secours : colonne `oc_slug` dans Sociétaires.
 - Bonus : si les paliers Open Collective correspondent à adhérent / sociétaire, le script peut préremplir le statut.
 
 ## 3. QR code et page de scan
@@ -47,12 +47,12 @@ query ($slug: String!, $dateFrom: DateTime) {
 Le QR encode une URL vers le même Apps Script déployé en application web :
 
 ```
-https://script.google.com/macros/s/XXXX/exec?id=<uuid-du-membre>
+https://script.google.com/macros/s/XXXX/exec?id=<uuid-du-sociétaire>
 ```
 
 Deux routes :
 - sans paramètre → page de scan pour le comptoir (lecteur USB) ;
-- avec `?id=` → fiche du membre (cas du scan au téléphone).
+- avec `?id=` → fiche du sociétaire (cas du scan au téléphone).
 
 ```javascript
 function doGet(e) {
@@ -136,7 +136,7 @@ Résultat : une icône dans le Dock / la barre des tâches, une fenêtre sans ba
 
 ## 5. Impression des cartes
 
-Page HTML statique avec `qrcode.js`, qui lit un export CSV de l'onglet Membres et génère une grille de cartes au format 85,6 × 54 mm (`@page`, `page-break-inside: avoid`). Couleur ou bandeau différent selon le statut. Impression navigateur → PDF → imprimeur ou papier épais.
+Page HTML statique avec `qrcode.js`, qui lit un export CSV de l'onglet Sociétaires et génère une grille de cartes au format 85,6 × 54 mm (`@page`, `page-break-inside: avoid`). Couleur ou bandeau différent selon le statut. Impression navigateur → PDF → imprimeur ou papier épais.
 
 Prévisualisation rapide dans le Sheet, sans code :
 
@@ -146,7 +146,7 @@ Prévisualisation rapide dans le Sheet, sans code :
 
 ## 6. Fonctionnement au quotidien
 
-1. Nouveau membre : ajouter une ligne dans Membres, menu Apps Script « Générer l'id » remplit l'UUID.
+1. Nouveau sociétaire : ajouter une ligne dans Sociétaires, menu Apps Script « Générer l'id » remplit l'UUID.
 2. Réimprimer la page de cartes filtrée sur les nouveaux.
 3. Chaque jour, le script rapatrie les contributions Open Collective.
 4. Au comptoir : scan au lecteur USB ou au téléphone, la fiche s'affiche en une seconde.
@@ -154,13 +154,13 @@ Prévisualisation rapide dans le Sheet, sans code :
 ## 7. Points de vigilance
 
 - **RGPD** : emails et téléphones dans une feuille Google. Partage restreint, jamais affichés sur la page scannée.
-- **Doublon d'email** : si un membre paie avec un autre email que celui de la feuille, le rapprochement échoue. Colonne `oc_slug` en secours.
+- **Doublon d'email** : si un sociétaire paie avec un autre email que celui de la feuille, le rapprochement échoue. Colonne `oc_slug` en secours.
 - **Quotas Apps Script** : largement suffisants pour une petite boutique.
 - **Alternative** : AppSheet (no-code Google) se branche sur le Sheet avec un bouton « scanner » natif. Utile seulement si plusieurs personnes tiennent le comptoir et préfèrent une vraie appli.
 
 ## Prochaine étape
 
-Écrire le script Apps Script complet : `doGet` avec les deux routes, `lookup`, la synchro Open Collective, le gabarit HTML de la page de scan et celui de la fiche membre.
+Écrire le script Apps Script complet : `doGet` avec les deux routes, `lookup`, la synchro Open Collective, le gabarit HTML de la page de scan et celui de la fiche sociétaire.
 
 ---
 
@@ -180,7 +180,7 @@ Première brique, sans Apps Script : une page web statique dans [`docs/`](docs/)
 - Seules les lignes `Kind = CONTRIBUTION` comptent.
 - Les remboursements (`Credit/Debit = DEBIT`, montant négatif) se soustraient du mois où ils tombent. Un mois est « payé » si son montant net est positif.
 - Si la colonne « Is Reversed » existe et est remplie, la ligne est ignorée.
-- Nom et palier d'un contributeur viennent de sa contribution créditée la plus récente. Un membre qui a cotisé puis fait un don ponctuel en dernier apparaît donc en « Don ponctuel ».
+- Nom et palier d'un contributeur viennent de sa contribution créditée la plus récente. Un sociétaire qui a cotisé puis fait un don ponctuel en dernier apparaît donc en « Don ponctuel ».
 
 ## Rendre le Sheet lisible par l'app
 
@@ -194,7 +194,7 @@ Pour mettre à jour les données : réexporter les transactions depuis Open Coll
 
 Point RGPD : avec le mode « lien public », toute personne connaissant l'URL du Sheet peut lire la liste des contributeurs et leurs montants. Les noms sont les pseudos publics Open Collective, il n'y a ni email ni téléphone. La version Apps Script décrite plus haut remplace ce partage public par un script qui lit la feuille à la place de l'utilisateur.
 
-## Partager une carte de membre
+## Partager une carte de sociétaire
 
 Sur la fiche d'un sociétaire (après un scan ou en touchant sa carte), le bouton **Partager la carte** ouvre la feuille de partage du téléphone (Messages, WhatsApp, email…) ou, à défaut, copie le lien.
 

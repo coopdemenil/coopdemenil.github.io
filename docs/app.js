@@ -49,7 +49,7 @@ function renderMember(id) {
   showScreen('result');
 }
 
-// ---- Partage de la carte de membre (page autonome membre.html, sans mot de passe)
+// ---- Partage de la carte de sociétaire (page autonome membre.html, sans mot de passe)
 let shareTarget = null;
 
 function memberCardUrl(m, s) {
@@ -64,9 +64,9 @@ function memberCardUrl(m, s) {
 async function shareCard() {
   if (!shareTarget) return;
   const { name, url } = shareTarget;
-  const text = "Ta carte de membre de la Coopérative de Ménilmontant. Ouvre le lien, puis touche « Ajouter la carte à l'écran d'accueil » sous ta carte pour l'avoir toujours sur toi.";
+  const text = "Ta carte de sociétaire de la Coopérative de Ménilmontant. Ouvre le lien, puis touche « Ajouter la carte à l'écran d'accueil » sous ta carte pour l'avoir toujours sur toi.";
   try {
-    if (navigator.share) { await navigator.share({ title: `Carte de membre · ${name}`, text, url }); return; }
+    if (navigator.share) { await navigator.share({ title: `Carte de sociétaire · ${name}`, text, url }); return; }
   } catch (err) { if (err && err.name === 'AbortError') return; }
   const btn = $('#member .share-icon');
   try { await navigator.clipboard.writeText(url); btn.classList.add('copied'); btn.title = 'Lien copié'; }
@@ -135,7 +135,7 @@ function tick() {
         renderMember(found.id);
         return;
       }
-      setStatus('QR code lu, mais pas de carte membre dedans');
+      setStatus('QR code lu, mais pas de carte sociétaire dedans');
     }
   }
   requestAnimationFrame(tick);
@@ -152,7 +152,7 @@ async function scanPhoto(file) {
     const found = decode(bitmap, Math.round(bitmap.width * scale), Math.round(bitmap.height * scale));
     bitmap.close && bitmap.close();
     if (found && found.id) { renderMember(found.id); return; }
-    setStatus(found ? 'QR code lu, mais pas de carte membre dedans' : 'Aucun QR code lisible sur la photo. Réessaie de plus près.');
+    setStatus(found ? 'QR code lu, mais pas de carte sociétaire dedans' : 'Aucun QR code lisible sur la photo. Réessaie de plus près.');
   } catch (err) {
     setStatus('Photo illisible : ' + err.message);
   }
