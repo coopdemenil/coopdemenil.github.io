@@ -8,7 +8,9 @@
 // - ?action=delivery&date=…&shift=14&time=15:30&label=…&name=…   → ajoute une livraison au créneau
 // - ?action=undelivery&date=…&shift=14&time=15:30&label=…        → retire cette livraison
 // Toutes les actions du planning renvoient { signups, deliveries }.
-// - ?action=events                                    → évènements de l'agenda Google de la coopérative, 31 jours
+// - ?action=events                                    → évènements de l'agenda Google de la coopérative, 31 jours,
+//                                                        chacun avec son équipe (pseudos des participants)
+// - ?action=join&event=<clé>&name=…  /  ?action=leave&event=<clé>&name=…   → participer / ne plus participer
 //
 // Installation et mise à jour (depuis le compte de la coopérative) : voir le README,
 // « Articles des commissions » et « Planning des permanences ».
@@ -17,6 +19,7 @@ const FOLDER_ID = 'COLLER_ICI_L_IDENTIFIANT_DU_DOSSIER';
 const PLANNING_SHEET_ID = 'COLLER_ICI_L_IDENTIFIANT_DU_SHEET_PLANNING';
 const PLANNING_TAB = 'Planning';
 const DELIVERIES_TAB = 'Livraisons';
+const PARTICIPANTS_TAB = 'Participants';
 
 const TZ = 'Europe/Paris';
 const DAYS_AHEAD = 30;                                   // aujourd'hui + 30 jours = 31 jours ouverts
@@ -39,6 +42,7 @@ function doGet(e) {
     if (p.action === 'signup' || p.action === 'cancel') { change(p); return json(planning()); }
     if (p.action === 'delivery' || p.action === 'undelivery') { changeDelivery(p); return json(planning()); }
     if (p.action === 'events') return json({ events: listEvents() });
+    if (p.action === 'join' || p.action === 'leave') { changeParticipation(p); return json({ events: listEvents() }); }
     return json({ error: 'demande inconnue' });
   } catch (err) {
     return json({ error: String(err.message || err) });
@@ -196,16 +200,69 @@ function changeDelivery(p) {
 // Agenda principal du compte qui exécute le script (celui de la coopérative), d'aujourd'hui aux 30 jours suivants.
 // Seuls le titre, les horaires et le lieu sont renvoyés : pas la description ni les invités.
 
-function listEvents() {
+// Clé d'un évènement : identifiant Google + heure de début (les occurrences d'un évènement récurrent
+// partagent le même identifiant).
+const eventKey = e => e.getId() + '|' + e.getStartTime().toISOString();
+
+function calendarEvents() {
   const from = new Date(); from.setHours(0, 0, 0, 0);
   const to = new Date(from.getTime() + (DAYS_AHEAD + 1) * 864e5);
-  return CalendarApp.getDefaultCalendar().getEvents(from, to).map(e => ({
+  return CalendarApp.getDefaultCalendar().getEvents(from, to);
+}
+
+function listEvents() {
+  const team = {};
+  participantRows().forEach(r => { (team[r.key] = team[r.key] || []).push(r.name); });
+  return calendarEvents().map(e => ({
+    key: eventKey(e),
     title: e.getTitle(),
     start: e.getStartTime().toISOString(),
     end: e.getEndTime().toISOString(),
     allDay: e.isAllDayEvent(),
     location: e.getLocation() || '',
+    team: team[eventKey(e)] || [],
   }));
+}
+
+// ---------- Participants aux évènements ----------
+// Onglet « Participants » : une ligne par personne et par évènement.
+// Colonnes : clé | évènement | date | pseudo | inscrit le.
+
+function participantsSheet() {
+  return tab(PARTICIPANTS_TAB, ['clé', 'évènement', 'date', 'pseudo', 'inscrit le'], 'A:C');
+}
+
+function participantRows() {
+  const sh = participantsSheet();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, 4).getValues().map((r, i) => ({
+    row: i + 2, key: String(r[0]).trim(), name: String(r[3]).trim(),
+  })).filter(r => r.key && r.name);
+}
+
+function changeParticipation(p) {
+  const key = String(p.event || ''), name = String(p.name || '').trim();
+  if (!name || name.length > 40) throw new Error('pseudo manquant ou trop long');
+  const event = calendarEvents().find(e => eventKey(e) === key);
+  if (!event) throw new Error('évènement introuvable');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const mine = participantRows().filter(r => r.key === key && same(r.name, name));
+    if (p.action === 'join') {
+      if (!mine.length) {
+        const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
+        const date = Utilities.formatDate(event.getStartTime(), TZ, 'yyyy-MM-dd');
+        participantsSheet().appendRow([key, event.getTitle(), date, name, now]);
+      }
+    } else {
+      mine.reverse().forEach(r => participantsSheet().deleteRow(r.row));
+    }
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function json(obj) {

@@ -37,6 +37,10 @@
     <h2 class="home-section">Mes prochains shifts</h2>
     <div id="my-shifts" class="events-list"></div>
 
+    <!-- Mes prochains évènements : ceux où je participe (page Évènements) -->
+    <h2 class="home-section">Mes prochains évènements</h2>
+    <div id="my-events" class="events-list"></div>
+
     <h2 class="home-section">Liens</h2>
     <nav id="home-links" class="home-links" aria-label="Liens">
       <a href="./cartes"><span><b>Toutes les cartes sociétaires</b></span><span aria-hidden="true">→</span></a>
@@ -111,6 +115,40 @@
       let config = null;
       try { config = await window.CoopAuth.unlockStored(); } catch (_) {}
       render(cached, !!config);
+
+      // ---------- Mes prochains évènements ----------
+      const evBox = document.getElementById('my-events');
+      const hm = d => `${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}`;
+      function renderEvents(events, unlocked) {
+        if (!name || !unlocked) {
+          evBox.innerHTML = '<p class="small muted"><a href="./evenements">Rentre le mot de passe et ajoute ton nom</a> pour voir tes prochains évènements ici.</p>';
+          return;
+        }
+        const now = new Date();
+        const mine = (events || []).filter(e => new Date(e.end) > now && (e.team || []).some(n => same(n, name))).slice(0, 3);
+        if (!mine.length) {
+          evBox.innerHTML = '<p class="small muted">Aucun évènement prévu. <a href="./evenements">Voir les évènements →</a></p>';
+          return;
+        }
+        evBox.innerHTML = mine.map(e => {
+          const s = new Date(e.start), en = new Date(e.end);
+          const d = s.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
+          return `<a class="event-card home-shift" href="./evenements">
+            <b>${esc(e.title || 'Sans titre')}</b><span>${d} · ${e.allDay ? 'toute la journée' : `${hm(s)} – ${hm(en)}`}</span>
+            ${e.location ? `<small>📍 ${esc(e.location)}</small>` : ''}
+          </a>`;
+        }).join('') + '<p class="small"><a href="./evenements">Voir tous les évènements →</a></p>';
+      }
+      let cachedEvents = [];
+      try { cachedEvents = (JSON.parse(localStorage.getItem('coop.evenements')) || {}).events || []; } catch (_) {}
+      renderEvents(cachedEvents, !!config);
+      if (config && config.docsUrl && name) {
+        fetch(`${config.docsUrl}?action=events`, { cache: 'no-store' }).then(r => r.json()).then(res => {
+          if (res.error || !res.events) return;
+          renderEvents(res.events, true);
+          localStorage.setItem('coop.evenements', JSON.stringify({ events: res.events, at: Date.now() }));
+        }).catch(() => { /* hors ligne : la dernière liste connue reste affichée */ });
+      }
       if (config) {
         document.getElementById('logout-row').hidden = false;
         document.getElementById('logout').addEventListener('click', e => {
