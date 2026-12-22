@@ -43,7 +43,7 @@
     <div id="slots" class="planning-slots"></div>
     <p id="notice" class="planning-notice small" aria-live="polite"></p>
 
-    <h3 class="planning-day-title">Mes inscriptions</h3>
+    <h3 class="planning-day-title">Mes prochains shifts</h3>
     <div id="mine" class="planning-mine"></div>
   </main>
 
@@ -212,7 +212,7 @@
           </div>${form}`;
         }).join('');
 
-        // Mes inscriptions à venir
+        // Mes prochains shifts
         const upcoming = name ? list.filter(x => same(x.name, name) && !isPast(x.date, SHIFTS.find(s => s.id === x.shift)))
           .sort((a, b) => (a.date + a.shift).localeCompare(b.date + b.shift)) : [];
         $('mine').innerHTML = upcoming.length ? upcoming.map(x => {
@@ -221,7 +221,7 @@
             <a href="#" data-day="${x.date}"><b>${longDate(x.date).replace(/^./, c => c.toUpperCase())}</b><span>${s.label}</span></a>
             <a class="small" href="${calendarUrl(x.date, s)}" target="_blank" rel="noopener">+ Agenda</a>
           </div>`;
-        }).join('') : '<p class="muted small">Aucune permanence à venir.</p>';
+        }).join('') : '<p class="muted small">Aucun shift à venir.</p>';
       }
 
       function notice(text) { $('notice').textContent = text; }

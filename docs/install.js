@@ -31,14 +31,14 @@ if (standalone || dismissed) return;
 
 if (isIOS) {
   if (isSafariIOS) {
-    show(`<strong>Ajouter à l'écran d'accueil</strong>
+    show(`<strong>Installer le raccourci Coop</strong>
       <ol class="install-steps">
         <li>Appuie sur <span class="ios-key" aria-label="Plus">•••</span> en bas de Safari</li>
         <li>Puis sur <span class="ios-key" aria-label="Partager">${SHARE_ICON}</span> Partager</li>
         <li>Puis sur « Sur l'écran d'accueil »</li>
       </ol>`);
   } else {
-    show(`<strong>Ajouter à l'écran d'accueil</strong><br>
+    show(`<strong>Installer le raccourci Coop</strong><br>
       Ouvre cette page dans Safari, puis Partager → « Sur l'écran d'accueil ».`);
   }
   return;
@@ -47,7 +47,7 @@ if (isIOS) {
 // Android : instructions manuelles par défaut, remplacées par le bouton Installer
 // si le navigateur envoie beforeinstallprompt (il ne le fait pas toujours).
 if (/Android/.test(ua)) {
-  show(`<strong>Ajouter à l'écran d'accueil</strong>
+  show(`<strong>Installer le raccourci Coop</strong>
     <ol class="install-steps">
       <li>Dans Chrome, appuie sur <span class="ios-key" aria-label="Menu">⋮</span> en haut à droite</li>
       <li>Puis sur « Ajouter à l'écran d'accueil » ou « Installer l'application »</li>
@@ -60,7 +60,7 @@ let deferred = null;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferred = e;
-  show(`<strong>Installer Coop Scan</strong><br>Une icône sur l'écran d'accueil, plein écran.
+  show(`<strong>Installer le raccourci Coop</strong>
     <button id="install-btn" class="install-btn">Installer</button>`);
   banner.querySelector('#install-btn').addEventListener('click', async () => {
     if (!deferred) return;

@@ -7,17 +7,18 @@
   <meta name="description" content="Les outils de la Coopérative de Ménilmontant.">
   <meta name="theme-color" content="#110d0d">
   <script>
-    // La racine est l'accueil. Deux cas continuent d'ouvrir le scanner :
-    // - les QR codes des cartes, qui pointent vers /?id=pseudo (cartes imprimées comprises) ;
-    // - l'app « Scanner » installée avant ce changement, qui démarre sur la racine.
+    // La racine est l'accueil. Les QR codes des cartes pointent vers /?id=pseudo (cartes imprimées comprises) :
+    // ceux-là ouvrent toujours le scanner. L'app installée « Coop » démarre ici, sur l'accueil.
     (function () {
-      var q = new URLSearchParams(location.search);
-      var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-      if (q.has('id') || standalone) location.replace('./scanner' + location.search + location.hash);
+      if (new URLSearchParams(location.search).has('id')) location.replace('./scanner' + location.search + location.hash);
     })();
   </script>
   <link rel="icon" href="./icons/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Coop">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body class="home-page">
@@ -28,28 +29,98 @@
   </header>
 
   <main>
-    <!-- Carte principale, sur le modèle de « Mon prochain engagement » -->
-    <a class="home-hero" href="./scanner">
-      <svg class="petals" aria-hidden="true" viewBox="0 0 180 180" preserveAspectRatio="none"><path d="M37 0H128C95 22 71 42 17 61C2 66 -4 57 4 41C12 22 14 12 37 0M141 0H180V5C147 34 132 64 102 89C72 112 69 84 32 91C13 94 18 82 32 72C62 51 98 30 141 0M180 15V112C169 129 154 131 133 138C112 146 100 174 84 177C65 183 69 158 78 134C93 93 142 47 180 15M180 125V180H158Q152 163 180 125"/></svg>
-      <small>À la caisse</small>
-      <h2>Coop Scan</h2>
-      <p>Scanne la carte d'un sociétaire pour appliquer sa réduction.</p>
-      <span class="home-go">Ouvrir →</span>
-    </a>
+    <!-- Bannière « Installer le raccourci Coop » (install.js) : masquée une fois l'app installée ou la bannière fermée -->
+    <div id="install" class="install" hidden></div>
 
-    <h2 class="home-section">Raccourcis</h2>
-    <nav class="home-links" aria-label="Raccourcis">
-      <a href="./planning"><span><b>Shifts épicerie</b><span class="sub">S'inscrire à une permanence : 11h, 14h ou 17h</span></span><span aria-hidden="true">→</span></a>
-      <a href="./commissions"><span><b>Ressources commissions</b><span class="sub">Épicerie, grossistes, travaux, care…</span></span><span aria-hidden="true">→</span></a>
-      <a href="./cartes"><span><b>Toutes les cartes</b><span class="sub">Liste des sociétaires et de leurs QR codes</span></span><span aria-hidden="true">→</span></a>
-      <a href="https://opencollective.com/cooperative-de-menilmontant" rel="noopener"><span><b>Devenir sociétaire</b><span class="sub">Cotiser sur Open Collective</span></span><span aria-hidden="true">↗</span></a>
+    <!-- Mes prochains shifts : lus depuis le planning (dernière liste connue, puis mise à jour si l'app est déverrouillée) -->
+    <h2 class="home-section">Mes prochains shifts</h2>
+    <div id="my-shifts" class="events-list"></div>
+
+    <h2 class="home-section">Liens</h2>
+    <nav id="home-links" class="home-links" aria-label="Liens">
+      <a href="./cartes"><span><b>Toutes les cartes sociétaires</b></span><span aria-hidden="true">→</span></a>
+      <a href="https://opencollective.com/cooperative-de-menilmontant" target="_blank" rel="noopener"><span><b>Cotiser sur Open Collective</b></span><span aria-hidden="true">↗</span></a>
     </nav>
   </main>
 
 
+  <script src="./config.js"></script>
+  <script src="./auth.js"></script>
   <script>
+    (async () => {
+      // Réseaux sociaux de la Coop : coller l'adresse complète pour faire apparaître le lien (vide = masqué).
+      const SOCIALS = [
+        { label: 'Page Instagram', url: 'https://www.instagram.com/coopdemenil/' },
+        { label: 'Chaîne YouTube', url: 'https://www.youtube.com/@coopdemenil' },
+        { label: 'WhatsApp arrivages', url: '' },   // lien d'invitation du groupe (https://chat.whatsapp.com/…)
+      ];
+      // Ajoutés à la suite des liens, comme « Cotiser sur Open Collective ».
+      const links = document.getElementById('home-links');
+      for (const x of SOCIALS.filter(x => /^https:\/\//.test(x.url))) {
+        const a = document.createElement('a');
+        a.href = x.url; a.target = '_blank'; a.rel = 'noopener';
+        a.innerHTML = '<span><b></b></span><span aria-hidden="true">↗</span>';
+        a.querySelector('b').textContent = x.label;
+        links.appendChild(a);
+      }
+
+      // ---------- Mes prochains shifts ----------
+      // Même stockage que la page Shifts : prénom (coop.prenom) et dernière liste reçue (coop.planning).
+      const SHIFTS = { '11': ['11:00', '14:00', '11h – 14h'], '14': ['14:00', '17:00', '14h – 17h'], '17': ['17:00', '20:00', '17h – 20h'] };
+      const box = document.getElementById('my-shifts');
+      const name = localStorage.getItem('coop.prenom') || '';
+      const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const dayTitle = d => { const [y, m, j] = d.split('-').map(Number);
+        return new Date(y, m - 1, j).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase()); };
+      const hh = t => t.replace(':', 'h');
+
+      function render(data) {
+        if (!name) {
+          box.innerHTML = '<p class="small muted">Indique ton prénom dans <a href="./planning">Shifts</a> pour voir ici tes prochains shifts.</p>';
+          return;
+        }
+        const now = new Date();
+        const mine = (data.signups || [])
+          .filter(x => same(x.name, name) && SHIFTS[x.shift] && new Date(`${x.date}T${SHIFTS[x.shift][1]}`) > now)
+          .sort((a, b) => (a.date + a.shift).localeCompare(b.date + b.shift)).slice(0, 3);
+        if (!mine.length) {
+          box.innerHTML = '<p class="small muted">Aucun shift à venir. <a href="./planning">S\'inscrire à un shift →</a></p>';
+          return;
+        }
+        box.innerHTML = mine.map(x => {
+          const drops = (data.deliveries || []).filter(d => d.date === x.date && d.shift === x.shift)
+            .sort((a, b) => a.time.localeCompare(b.time)).map(d => `🚚 ${hh(d.time)} · ${esc(d.label)}`);
+          return `<a class="event-card home-shift" href="./planning">
+            <b>${dayTitle(x.date)}</b><span>${SHIFTS[x.shift][2]}</span>
+            ${drops.map(t => `<small>${t}</small>`).join('')}
+          </a>`;
+        }).join('') + '<p class="small"><a href="./planning">Voir tous les shifts →</a></p>';
+      }
+
+      let cached = {};
+      try {
+        const c = JSON.parse(localStorage.getItem('coop.planning'));
+        cached = Array.isArray(c) ? { signups: c } : (c || {});
+      } catch (_) {}
+      render(cached);
+
+      // Mise à jour depuis le planning partagé, seulement si l'app est déjà déverrouillée sur ce téléphone.
+      try {
+        const config = await window.CoopAuth.unlockStored();
+        if (config && config.docsUrl && name) {
+          const r = await fetch(`${config.docsUrl}?action=planning`, { cache: 'no-store' });
+          const res = await r.json();
+          if (!res.error) {
+            render(res);
+            localStorage.setItem('coop.planning', JSON.stringify({ signups: res.signups, deliveries: res.deliveries || [] }));
+          }
+        }
+      } catch (_) { /* hors ligne : la dernière liste connue reste affichée */ }
+    })();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   </script>
   <script src="./nav.js"></script>
+  <script src="./install.js"></script>
 </body>
 </html>
