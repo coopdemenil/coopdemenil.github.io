@@ -61,7 +61,7 @@ function memberCardUrl(m, s) {
     const d = s.first.date;
     q.set('d', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
   }
-  return `${location.origin}${location.pathname.replace(/(index\.html)?$/, '')}membre?${q}`;
+  return `${location.origin}${location.pathname.replace(/[^/]*$/, '')}membre?${q}`;
 }
 
 async function shareCard() {
@@ -203,6 +203,8 @@ async function init() {
 $('#logout').addEventListener('click', (e) => {
   e.preventDefault();
   Auth.forget();
+  // Articles des commissions gardés pour le hors-ligne : ils ne doivent pas rester lisibles sans mot de passe.
+  try { Object.keys(localStorage).filter(k => k.startsWith('gdoc:')).forEach(k => localStorage.removeItem(k)); } catch {}
   location.href = location.pathname;
 });
 $('#member').addEventListener('click', (e) => { if (e.target.closest('.share-icon')) shareCard(); });

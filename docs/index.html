@@ -3,70 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Coop Scan</title>
-  <meta name="description" content="Scanner une carte sociétaire et afficher le nom.">
-  <meta name="theme-color" content="#000000">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/scanner-favicon.png" type="image/png">
-  <link rel="apple-touch-icon" href="./icons/scanner-180.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Scanner">
+  <title>La Coopérative de Ménilmontant</title>
+  <meta name="description" content="Les outils de la Coopérative de Ménilmontant.">
+  <meta name="theme-color" content="#110d0d">
   <script>
-    // Marqueur de session : la page des cartes sait qu'on navigue dans l'app.
-    try { sessionStorage.setItem('coop.inapp', '1'); } catch (e) {}
+    // La racine est l'accueil. Deux cas continuent d'ouvrir le scanner :
+    // - les QR codes des cartes, qui pointent vers /?id=pseudo (cartes imprimées comprises) ;
+    // - l'app « Scanner » installée avant ce changement, qui démarre sur la racine.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+      if (q.has('id') || standalone) location.replace('./scanner' + location.search + location.hash);
+    })();
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="./icons/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body>
-  <header class="brand">
-    <a class="logo-link" href="./" aria-label="Retour au scanner"><img class="logo" src="./icons/logo.jpg" alt="Coopérative de Ménilmontant" width="96" height="96"></a>
-    <div>
-    <h1>Coop Scan</h1>
-    <p id="source" class="source">Ouverture…</p>
-    </div>
+<body class="home-page">
+  <!-- En-tête de la maquette : pétales rouges à gauche, nom de la Coop en deux lignes -->
+  <header class="home-header">
+    <svg class="petals" aria-hidden="true" viewBox="0 0 180 180" preserveAspectRatio="none"><path d="M37 0H128C95 22 71 42 17 61C2 66 -4 57 4 41C12 22 14 12 37 0M141 0H180V5C147 34 132 64 102 89C72 112 69 84 32 91C13 94 18 82 32 72C62 51 98 30 141 0M180 15V112C169 129 154 131 133 138C112 146 100 174 84 177C65 183 69 158 78 134C93 93 142 47 180 15M180 125V180H158Q152 163 180 125"/></svg>
+    <h1 class="home-brand"><span>La Coopérative <i>de</i></span><strong>MÉNILMONTANT</strong></h1>
   </header>
 
-  <div id="install" class="install" hidden></div>
-
   <main>
-    <section class="screen" data-screen="login" hidden>
-      <div id="login"></div>
-    </section>
+    <!-- Carte principale, sur le modèle de « Mon prochain engagement » -->
+    <a class="home-hero" href="./scanner">
+      <svg class="petals" aria-hidden="true" viewBox="0 0 180 180" preserveAspectRatio="none"><path d="M37 0H128C95 22 71 42 17 61C2 66 -4 57 4 41C12 22 14 12 37 0M141 0H180V5C147 34 132 64 102 89C72 112 69 84 32 91C13 94 18 82 32 72C62 51 98 30 141 0M180 15V112C169 129 154 131 133 138C112 146 100 174 84 177C65 183 69 158 78 134C93 93 142 47 180 15M180 125V180H158Q152 163 180 125"/></svg>
+      <small>À la caisse</small>
+      <h2>Coop Scan</h2>
+      <p>Scanne la carte d'un sociétaire pour appliquer sa réduction.</p>
+      <span class="home-go">Ouvrir →</span>
+    </a>
 
-    <section class="screen" data-screen="scan" hidden>
-      <div class="viewfinder">
-        <video id="video" muted playsinline></video>
-        <div class="frame"></div>
-      </div>
-      <p id="status" class="muted">Préparation…</p>
-      <button id="start" class="primary" hidden>Démarrer la caméra</button>
-      <label class="secondary" for="photo">Ou prendre une photo du QR code</label>
-      <input type="file" id="photo" accept="image/*" capture="environment" hidden>
-    </section>
-
-    <section class="screen" data-screen="result" hidden>
-      <div id="member" class="member"></div>
-      <div class="bottom-actions">
-        <button id="again" class="primary">Scanner une autre carte</button>
-        <a class="back back-cards" href="./cartes">Toutes les cartes</a>
-      </div>
-    </section>
+    <h2 class="home-section">Raccourcis</h2>
+    <nav class="home-links" aria-label="Raccourcis">
+      <a href="./planning"><span><b>Shifts épicerie</b><span class="sub">S'inscrire à une permanence : 11h, 14h ou 17h</span></span><span aria-hidden="true">→</span></a>
+      <a href="./commissions"><span><b>Ressources commissions</b><span class="sub">Épicerie, grossistes, travaux, care…</span></span><span aria-hidden="true">→</span></a>
+      <a href="./cartes"><span><b>Toutes les cartes</b><span class="sub">Liste des sociétaires et de leurs QR codes</span></span><span aria-hidden="true">→</span></a>
+      <a href="https://opencollective.com/cooperative-de-menilmontant" rel="noopener"><span><b>Devenir sociétaire</b><span class="sub">Cotiser sur Open Collective</span></span><span aria-hidden="true">↗</span></a>
+    </nav>
   </main>
 
-  <footer id="home-links" hidden>
-    <a href="./cartes">Toutes les cartes</a> ·
-    <a id="logout" href="#">Se déconnecter</a>
-  </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
-  <script src="./config.js"></script>
-  <script src="./auth.js"></script>
-  <script src="./data.js"></script>
-  <script src="./app.js"></script>
-  <script src="./install.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  </script>
+  <script src="./nav.js"></script>
 </body>
 </html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Coop Scan</title>
+  <meta name="description" content="Scanner une carte sociétaire et afficher le nom.">
+  <meta name="theme-color" content="#030303">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/scanner-favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/scanner-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Scanner">
+  <script>
+    // Marqueur de session : la page des cartes sait qu'on navigue dans l'app.
+    try { sessionStorage.setItem('coop.inapp', '1'); } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="brand">
+    <a class="logo-link" href="./" aria-label="Accueil"><img class="logo" src="./icons/logo.jpg" alt="Coopérative de Ménilmontant" width="96" height="96"></a>
+    <div>
+    <h1>Coop Scan</h1>
+    <p id="source" class="source">Ouverture…</p>
+    </div>
+  </header>
+
+  <div id="install" class="install" hidden></div>
+
+  <main>
+    <section class="screen" data-screen="login" hidden>
+      <div id="login"></div>
+    </section>
+
+    <section class="screen" data-screen="scan" hidden>
+      <div class="viewfinder">
+        <video id="video" muted playsinline></video>
+        <div class="frame"></div>
+      </div>
+      <p id="status" class="muted">Préparation…</p>
+      <button id="start" class="primary" hidden>Démarrer la caméra</button>
+      <label class="secondary" for="photo">Ou prendre une photo du QR code</label>
+      <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+    </section>
+
+    <section class="screen" data-screen="result" hidden>
+      <div id="member" class="member"></div>
+      <div class="bottom-actions">
+        <button id="again" class="primary">Scanner une autre carte</button>
+        <a class="back back-cards" href="./cartes">Toutes les cartes</a>
+      </div>
+    </section>
+  </main>
+
+  <footer id="home-links" hidden>
+    <a href="./cartes">Toutes les cartes</a> ·
+    <a id="logout" href="#">Se déconnecter</a>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="./config.js"></script>
+  <script src="./auth.js"></script>
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+  <script src="./install.js"></script>
+  <script src="./nav.js"></script>
+</body>
+</html>
