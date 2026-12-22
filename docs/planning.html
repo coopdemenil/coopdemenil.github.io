@@ -261,13 +261,16 @@
           : '';
         $('tofill-copy').hidden = !toFill.length;
         $('tofill-link').textContent = toFill.length ? `Voir les shifts à remplir (${toFill.length}) →` : 'Voir les shifts à remplir →';
-        $('tofill-list').innerHTML = toFill.length ? toFill.map(({ date, s }) => {
-          const drops = deliveries.filter(x => x.date === date && x.shift === s.id).length;
-          return `<div class="planning-mine-row">
-            <a href="#" data-day="${date}"><b>${longDate(date).replace(/^./, c => c.toUpperCase())}</b><span>${s.label}${drops ? ` · 🚚 ${drops} livraison${drops > 1 ? 's' : ''}` : ''}</span></a>
-            <span class="small muted">Personne</span>
-          </div>`;
-        }).join('') : '<p class="muted small">Tous les shifts des 7 prochains jours ont au moins une personne inscrite.</p>';
+        // Une ligne par jour : le jour, puis ses horaires à remplir côte à côte (toucher la ligne ouvre ce jour).
+        $('tofill-list').innerHTML = toFill.length ? [...byDay.keys()].map(date => `
+          <a class="planning-tofill-row" href="#" data-day="${date}">
+            <b>${longDate(date).replace(/^./, c => c.toUpperCase())}</b>
+            <span class="planning-tofill-hours">${toFill.filter(x => x.date === date).map(({ s }) => {
+              const drops = deliveries.filter(x => x.date === date && x.shift === s.id).length;
+              return `<i>${s.label}${drops ? ` · 🚚${drops}` : ''}</i>`;
+            }).join('')}</span>
+          </a>`).join('')
+          : '<p class="muted small">Tous les shifts des 7 prochains jours ont au moins une personne inscrite.</p>';
 
         // Vue affichée : la liste « à remplir » ou le planning du jour.
         const tofillView = location.hash === '#a-remplir';
