@@ -355,7 +355,7 @@ b, strong { color: var(--fg); }
 h1, header.brand h1, .home-section {
   font: 700 var(--fs-title)/1.12 var(--font-title); letter-spacing: .015em; }
 .home-section { margin: 24px 0 8px; }
-#list > .home-section { margin-top: 4px; }
+#list > .home-section { margin-top: 4px; margin-bottom: 20px; }
 
 /* Noms sur les fiches et les cartes principales */
 .member h2, .big-card h2, .home-hero h2, .commission-card h2 {
@@ -470,10 +470,13 @@ body.has-tabbar { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   opacity: .19; z-index: -1; pointer-events: none; fill: #93373a; }
 @media print { .tabbar { display: none; } }
 
-/* ========= Évènements ========= */
-.event-card { margin: 6px 0; padding: 10px 12px; border-left: 3px solid #e48c82; border-radius: 8px; background: var(--card); }
+/* ========= Évènements : vert des shifts, espace sous chaque date ========= */
+.events-list .planning-day-title { margin: 0 0 12px; }
+.events-list .planning-day-title:not(:first-child) { margin-top: 24px; }
+.event-card { margin: 0 0 8px; padding: 12px 14px; border-left: 3px solid #a0debc; border-radius: 8px;
+  background: color-mix(in srgb, #10271f 68%, #080808); }
 .event-card b { display: block; font-size: var(--fs-item); font-weight: 400; color: var(--fg); }
-.event-card span { display: block; margin-top: 2px; font-size: var(--fs-small); color: #e48c82; font-variant-numeric: tabular-nums; }
+.event-card span { display: block; margin-top: 2px; font-size: var(--fs-small); color: #a0debc; font-variant-numeric: tabular-nums; }
 .event-card small { display: block; margin-top: 3px; font-size: var(--fs-label); color: var(--muted); overflow-wrap: anywhere; }
 
 /* Commissions : liste d'une colonne, cartes noires à bordure blanche (emoji · nom · flèche) */
@@ -513,3 +516,15 @@ body.has-tabbar { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .planning-check { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 8px;
   vertical-align: 2px; border-radius: 50%; background: #3d5c4d; color: #cfe9db; font: 700 13px/1 var(--font-title); font-style: normal; }
 .planning-slot.is-mine .planning-check { background: #a0debc; color: #0b1a14; }
+
+/* ========= Shifts et évènements : même carte (marges, espacements, taille des textes) ========= */
+.planning-day-title { margin: 0 0 12px; }
+.planning-slots + .planning-notice, .planning-day-title:not(:first-of-type) { margin-top: 24px; }
+.planning-swipe { margin: 0 0 8px; }
+.planning-swipe .planning-slot { padding: 12px 10px 12px 14px; }
+.planning-slot b, .event-card b { font-size: var(--fs-item); line-height: 1.25; }
+.planning-slot small, .event-card small, .event-card span { margin-top: 4px; }
+
+/* Accueil : prochains shifts (cartes cliquables, même look que les évènements) */
+a.event-card.home-shift { display: block; text-decoration: none; }
+#my-shifts > p a { color: var(--accent); }
