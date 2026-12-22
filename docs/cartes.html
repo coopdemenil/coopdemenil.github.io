@@ -23,16 +23,15 @@
   </script>
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body>
-  <header class="brand">
-    <a class="logo-link" href="./" aria-label="Accueil"><img class="logo" src="./icons/logo.jpg" alt="Coopérative de Ménilmontant" width="96" height="96"></a>
-    <div>
-    <h1>Sociétaires de la Coop</h1>
-    <p id="source" class="source">Chargement…</p>
-    </div>
+<body class="home-page">
+  <header class="home-header">
+    <svg class="petals" aria-hidden="true" viewBox="0 0 180 180" preserveAspectRatio="none"><path d="M37 0H128C95 22 71 42 17 61C2 66 -4 57 4 41C12 22 14 12 37 0M141 0H180V5C147 34 132 64 102 89C72 112 69 84 32 91C13 94 18 82 32 72C62 51 98 30 141 0M180 15V112C169 129 154 131 133 138C112 146 100 174 84 177C65 183 69 158 78 134C93 93 142 47 180 15M180 125V180H158Q152 163 180 125"/></svg>
+    <a class="home-brand-link" href="./" aria-label="Accueil"><h1 class="home-brand"><span>La Coopérative <i>de</i></span><strong>MÉNILMONTANT</strong></h1></a>
   </header>
-  <a class="back" href="./scanner">← Retour au scanner</a>
   <main>
+    <h2 class="home-section">Sociétaires de la Coop</h2>
+    <p id="source" class="source page-source">Chargement…</p>
+    <a class="back" href="./scanner">← Retour au scanner</a>
     <p class="muted">Scanne le QR de la carte du sociétaire avec l'app, ou touche une carte, pour appliquer sa réduction.</p>
     <div id="login"></div>
     <input id="search" class="search" type="search" placeholder="Rechercher un nom ou un pseudo…"

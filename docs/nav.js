@@ -2,11 +2,11 @@
 // Chaque page l'inclut avec <script src="./nav.js"></script> : l'onglet de la page courante est mis en avant.
 (() => {
   const TABS = [
-    { href: './', page: '', label: 'Accueil', path: 'M3 10L12 3L21 10V21H15V14H9V21H3Z' },
+    { href: './', page: '', label: 'Accueil', icon: './icons/flower.png' },
     { href: './planning', page: 'planning', label: 'Shifts', path: 'M3 6H21V21H3ZM7 3V8M17 3V8M3 11H21' },
     { href: './evenements', page: 'evenements', label: 'Évènements', path: 'M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z' },
     { href: './scanner', page: 'scanner', label: 'Scanner', path: 'M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16M7 12H17' },
-    { href: './commissions', page: 'commissions', label: 'Commissions', path: 'M2 21V18Q2 13 9 13Q16 13 16 18V21M9 10A3.5 3.5 0 1 1 9.01 10M17 4Q23 7 17 10M18 14Q22 15 22 21' },
+    { href: './commissions', page: 'commissions', label: 'Commissions', icon: './icons/fist.png' },
   ];
   // /planning, /planning.html ou /planning?… → « planning »
   // L'accueil est servi sur / ou /index.html : les deux donnent « ».
@@ -17,8 +17,10 @@
   nav.setAttribute('aria-label', 'Menu principal');
   nav.innerHTML = petals + TABS.map(t => {
     const on = t.page === current;
-    return `<a href="${t.href}"${on ? ' class="active" aria-current="page"' : ''}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${t.path}"/></svg>${t.label}</a>`;
+    return `<a href="${t.href}" data-tab="${t.page}"${on ? ' class="active" aria-current="page"' : ''}>
+      ${t.icon
+        ? `<img src="${t.icon}" alt="" aria-hidden="true">`
+        : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${t.path}"/></svg>`}${t.label}</a>`;
   }).join('');
   document.body.appendChild(nav);
   document.body.classList.add('has-tabbar');
