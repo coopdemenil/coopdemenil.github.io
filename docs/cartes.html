@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Coop Sociétaires</title>
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#030303">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/scanner-favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/scanner-180.png">
@@ -18,25 +18,22 @@
       const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       let inApp = false;
       try { inApp = sessionStorage.getItem('coop.inapp') === '1'; } catch (e) { inApp = true; }
-      if (standalone && !inApp) location.replace('./');
+      if (standalone && !inApp) location.replace('./scanner');
     })();
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <header class="brand">
-    <a class="logo-link" href="./" aria-label="Retour au scanner"><img class="logo" src="./icons/logo.jpg" alt="Coopérative de Ménilmontant" width="96" height="96"></a>
+    <a class="logo-link" href="./" aria-label="Accueil"><img class="logo" src="./icons/logo.jpg" alt="Coopérative de Ménilmontant" width="96" height="96"></a>
     <div>
     <h1>Sociétaires de la Coop</h1>
     <p id="source" class="source">Chargement…</p>
     </div>
   </header>
-  <a class="back" href="./">← Retour au scanner</a>
+  <a class="back" href="./scanner">← Retour au scanner</a>
   <main>
-    <p class="muted">Scanne le QR de la carte du sociétaire avec l'app, ou touche une carte, pour voir ses contributions.</p>
+    <p class="muted">Scanne le QR de la carte du sociétaire avec l'app, ou touche une carte, pour appliquer sa réduction.</p>
     <div id="login"></div>
     <input id="search" class="search" type="search" placeholder="Rechercher un nom ou un pseudo…"
       autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Rechercher un sociétaire" hidden>
@@ -67,7 +64,7 @@
           const qr = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=8&data=${encodeURIComponent(url)}`;
           const key = norm(`${m.name} ${m.id}`);
           return `<div class="card-item" data-search="${esc(key)}">
-            <a class="card" href="./?id=${encodeURIComponent(m.id)}">
+            <a class="card" href="./scanner?id=${encodeURIComponent(m.id)}">
               <img class="flower" src="./icons/flower.png" alt="" width="56" height="56">
               <h3>${esc(m.name)}</h3>
               <div class="tier">${esc(m.tier)}</div>
@@ -97,5 +94,6 @@
       else { src.textContent = 'Connexion requise'; window.CoopAuth.requireLogin(document.getElementById('login'), render); }
     })();
   </script>
+  <script src="./nav.js"></script>
 </body>
 </html>

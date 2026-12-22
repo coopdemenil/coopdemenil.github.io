@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Shifts épicerie · Coopérative de Ménilmontant</title>
+  <meta name="description" content="Les permanences de la Coopérative de Ménilmontant.">
+  <meta name="theme-color" content="#110d0d">
+  <link rel="icon" href="./icons/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="home-page">
+  <header class="home-header">
+    <svg class="petals" aria-hidden="true" viewBox="0 0 180 180" preserveAspectRatio="none"><path d="M37 0H128C95 22 71 42 17 61C2 66 -4 57 4 41C12 22 14 12 37 0M141 0H180V5C147 34 132 64 102 89C72 112 69 84 32 91C13 94 18 82 32 72C62 51 98 30 141 0M180 15V112C169 129 154 131 133 138C112 146 100 174 84 177C65 183 69 158 78 134C93 93 142 47 180 15M180 125V180H158Q152 163 180 125"/></svg>
+    <a class="home-brand-link" href="./" aria-label="Accueil"><h1 class="home-brand"><span>La Coopérative <i>de</i></span><strong>MÉNILMONTANT</strong></h1></a>
+  </header>
+
+  <!-- Mot de passe de l'app : la page n'affiche rien tant qu'elle n'est pas déverrouillée -->
+  <div id="login" class="commission-login"></div>
+
+  <main id="content" class="planning" hidden>
+    <h2 class="home-section">Shifts épicerie</h2>
+
+    <!-- Prénom : demandé une fois, il sert à s'inscrire (en attendant la connexion par email) -->
+    <form id="who" class="planning-who" hidden>
+      <label for="who-name">Ton prénom, pour t'inscrire aux permanences</label>
+      <div class="planning-who-row">
+        <input id="who-name" type="text" autocomplete="given-name" maxlength="40" required>
+        <button type="submit">Valider</button>
+      </div>
+    </form>
+    <p id="me" class="planning-me small muted" hidden></p>
+
+    <!-- Semaine : flèches + 7 jours -->
+    <nav class="planning-week" aria-label="Choisir un jour">
+      <button type="button" id="prev" class="planning-arrow" aria-label="Semaine précédente">‹</button>
+      <div id="days" class="planning-days"></div>
+      <button type="button" id="next" class="planning-arrow" aria-label="Semaine suivante">›</button>
+    </nav>
+
+    <h3 id="day-title" class="planning-day-title"></h3>
+    <div id="slots" class="planning-slots"></div>
+    <p id="notice" class="planning-notice small" aria-live="polite"></p>
+
+    <h3 class="planning-day-title">Mes inscriptions</h3>
+    <div id="mine" class="planning-mine"></div>
+  </main>
+
+
+  <script src="./config.js"></script>
+  <script src="./auth.js"></script>
+  <script>
+    (async () => {
+      // Trois permanences par jour, tous les jours. Une inscription par jour et par personne.
+      const SHIFTS = [
+        { id: '11', start: '11:00', end: '14:00', label: '11h – 14h' },
+        { id: '14', start: '14:00', end: '17:00', label: '14h – 17h' },
+        { id: '17', start: '17:00', end: '20:00', label: '17h – 20h' },
+      ];
+      const INK = '#a0debc', BG = '#10271f';   // couleurs de l'Épicerie
+
+      // ---------- Stockage des inscriptions ----------
+      // Registre partagé : l'onglet « Planning » d'un Google Sheet, lu et modifié par l'Apps Script
+      // scripts/docs-proxy.gs (adresse chiffrée dans config.js, clé docsUrl).
+      // Le script vérifie les règles (créneau existant, 31 jours, un créneau par jour) et renvoie la liste à jour.
+      // Sans script configuré, mode local : inscriptions gardées sur ce téléphone seulement.
+      const CACHE_KEY = 'coop.planning';
+      const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+      let list = [];          // inscriptions : { date, shift, name }
+      let deliveries = [];    // livraisons : { date, shift, time, label }
+      let apiUrl = '';
+      const saveCache = () => { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ signups: list, deliveries })); } catch (_) {} };
+      const store = {
+        async call(params) {
+          const r = await fetch(`${apiUrl}?${new URLSearchParams(params)}`, { cache: 'no-store' });
+          if (!r.ok) throw new Error(`erreur ${r.status}`);
+          const res = await r.json();
+          // L'ancienne version du script ne connaît que ?doc= : elle répond ce message.
+          if (res.error === 'identifiant de document invalide') throw new Error('l\'adresse du script dans config.js pointe vers une ancienne version (sans planning)');
+          // Script pas encore mis à jour pour les livraisons : il ne connaît pas ces actions.
+          if (res.error === 'demande inconnue' && /delivery/.test(params.action)) throw new Error('le script Apps Script doit être mis à jour pour les livraisons (voir le README)');
+          if (res.error) throw new Error(res.error);
+          list = res.signups;
+          deliveries = res.deliveries || [];
+          saveCache();
+        },
+        load() { return this.call({ action: 'planning' }); },
+        signup(date, shift, who) { return this.call({ action: 'signup', date, shift, name: who }); },
+        cancel(date, shift, who) { return this.call({ action: 'cancel', date, shift, name: who }); },
+        addDelivery(date, shift, time, label, who) { return this.call({ action: 'delivery', date, shift, time, label, name: who }); },
+        removeDelivery(date, shift, time, label) { return this.call({ action: 'undelivery', date, shift, time, label }); },
+      };
+      // Mode local (aucun script) : mêmes règles, appliquées dans le navigateur.
+      const localStore = {
+        save: saveCache,
+        async load() {},
+        async signup(date, shift, who) {
+          if (list.some(x => x.date === date && same(x.name, who))) throw new Error('tu as déjà un créneau ce jour-là');
+          list = [...list, { date, shift, name: who }]; this.save();
+        },
+        async cancel(date, shift, who) { list = list.filter(x => !(x.date === date && x.shift === shift && same(x.name, who))); this.save(); },
+        async addDelivery(date, shift, time, label) { deliveries = [...deliveries, { date, shift, time, label }]; this.save(); },
+        async removeDelivery(date, shift, time, label) {
+          const i = deliveries.findIndex(x => x.date === date && x.shift === shift && x.time === time && x.label === label);
+          if (i >= 0) { deliveries = deliveries.filter((_, j) => j !== i); this.save(); }
+        },
+      };
+      let api = localStore;
+      try {
+        const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
+        if (Array.isArray(cached)) list = cached;               // ancien format : inscriptions seules
+        else if (cached) { list = cached.signups || []; deliveries = cached.deliveries || []; }
+      } catch (_) {}
+      const NAME_KEY = 'coop.prenom';
+      let name = localStorage.getItem(NAME_KEY) || '';
+
+      // ---------- Dates ----------
+      const pad = n => String(n).padStart(2, '0');
+      const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const fromIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+      const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+      const monday = d => addDays(d, -((d.getDay() + 6) % 7));
+      const today = iso(new Date());
+      const longDate = s => fromIso(s).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+      const isPast = (date, shift) => new Date(`${date}T${shift.end}`) < new Date();
+
+      // Fenêtre visible : aujourd'hui et les 30 jours suivants (31 jours). Rien avant aujourd'hui.
+      const LAST = iso(addDays(new Date(), 30));
+      const inRange = d => d >= today && d <= LAST;
+      const clamp = d => (d < today ? today : d > LAST ? LAST : d);
+      let selected = today;
+      let openSwipe = '';     // créneau glissé vers la gauche (bouton « + Livraison » visible)
+      let formFor = '';       // créneau dont le formulaire de livraison est ouvert
+      const $ = id => document.getElementById(id);
+      const hh = t => t.replace(':', 'h');   // 15:30 → 15h30
+      const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      // Lien « Ajouter à Google Agenda » pour une permanence.
+      function calendarUrl(date, shift) {
+        const stamp = t => `${date.replace(/-/g, '')}T${t.replace(':', '')}00`;
+        const q = new URLSearchParams({
+          action: 'TEMPLATE', text: 'Permanence · La Coop de Ménilmontant',
+          dates: `${stamp(shift.start)}/${stamp(shift.end)}`, ctz: 'Europe/Paris',
+        });
+        return `https://calendar.google.com/calendar/render?${q}`;
+      }
+
+      function render() {
+        const mineOn = date => list.find(x => x.date === date && same(x.name, name));
+
+        // Prénom
+        $('who').hidden = !!name;
+        $('me').hidden = !name;
+        if (name) $('me').innerHTML = `Inscriptions au nom de <b>${esc(name)}</b> · <a href="#" id="change-name">changer</a>`;
+
+        // Semaine du jour choisi
+        const start = monday(fromIso(selected));
+        $('days').innerHTML = [...Array(7)].map((_, i) => {
+          const d = iso(addDays(start, i));
+          const dt = fromIso(d);
+          const cls = [d === selected && 'is-selected', d === today && 'is-today', name && mineOn(d) && 'is-booked'].filter(Boolean).join(' ');
+          return `<button type="button" class="${cls}" data-day="${d}" aria-pressed="${d === selected}" ${inRange(d) ? '' : 'disabled'}
+            aria-label="${longDate(d)}">${dt.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}<b>${dt.getDate()}</b><i></i></button>`;
+        }).join('');
+
+        $('prev').disabled = iso(start) <= today;
+        $('next').disabled = iso(addDays(start, 7)) > LAST;
+
+        // Créneaux du jour
+        $('day-title').textContent = longDate(selected).replace(/^./, c => c.toUpperCase());
+        const booked = name && mineOn(selected);
+        $('slots').innerHTML = SHIFTS.map(s => {
+          const mine = booked && booked.shift === s.id;
+          const past = isPast(selected, s);
+          const others = list.filter(x => x.date === selected && x.shift === s.id && !same(x.name, name)).map(x => esc(x.name));
+          const who = [mine && esc(name), ...others].filter(Boolean);
+          let action;
+          if (mine && !past) action = `<button type="button" class="planning-btn soft" data-cancel="${s.id}">Annuler</button>`;
+          else if (mine) action = `<span class="planning-state">Fait</span>`;
+          else if (past) action = `<span class="planning-state muted">Passé</span>`;
+          else action = `<button type="button" class="planning-btn" data-signup="${s.id}">M'inscrire</button>`;
+          const drops = deliveries.filter(x => x.date === selected && x.shift === s.id)
+            .sort((a, b) => a.time.localeCompare(b.time))
+            .map(x => `<li>🚚 ${hh(x.time)} · ${esc(x.label)}${past ? '' : `<button type="button" class="planning-drop-del"
+                data-del-time="${x.time}" data-del-label="${esc(x.label)}" data-del-shift="${s.id}" aria-label="Retirer la livraison ${esc(x.label)}">×</button>`}</li>`).join('');
+          // Trois états : vide (gris), pris par d'autres (vert sombre + coche), pris par toi (vert vif + coche).
+          const slot = `<div class="planning-slot${mine ? ' is-mine' : ''}${past ? ' is-past' : ''}${who.length ? ' is-filled' : ' is-empty'}" data-slot="${s.id}">
+            <div><b>${s.label}${who.length ? '<i class="planning-check" role="img" aria-label="Shift pourvu">✓</i>' : ''}</b>
+              ${who.length
+                ? `<small class="planning-names"><em class="planning-count">${who.length} inscrit·e${who.length > 1 ? 's' : ''}</em>${who.join(', ')}</small>`
+                : `<small class="planning-empty">${past ? 'Personne' : 'Personne pour l\'instant'}</small>`}
+              ${drops ? `<ul class="planning-drops">${drops}</ul>` : ''}</div>
+            ${action}
+          </div>`;
+          // Créneau passé : pas de glissement, pas d'ajout de livraison.
+          if (past) return `<div class="planning-swipe" style="--ink:${INK};--bg:${BG}">${slot}</div>`;
+          const form = formFor === s.id ? `<form class="planning-drop-form" data-drop-form="${s.id}">
+              <label>Livraison pendant le shift ${s.label}</label>
+              <div class="planning-drop-row">
+                <input type="time" name="time" min="${s.start}" max="${s.end}" step="300" value="${s.start}" required aria-label="Heure">
+                <input type="text" name="label" maxlength="60" placeholder="Nom de la livraison (ex. Agidra)" required aria-label="Nom de la livraison">
+              </div>
+              <div class="planning-drop-row">
+                <button type="submit">Ajouter</button>
+                <button type="button" class="soft" data-close-form>Annuler</button>
+              </div>
+            </form>` : '';
+          return `<div class="planning-swipe${openSwipe === s.id ? ' is-open' : ''}" style="--ink:${INK};--bg:${BG}">
+            <button type="button" class="planning-swipe-action" data-add-drop="${s.id}" tabindex="${openSwipe === s.id ? 0 : -1}">+ Livraison</button>
+            ${slot}
+          </div>${form}`;
+        }).join('');
+
+        // Mes inscriptions à venir
+        const upcoming = name ? list.filter(x => same(x.name, name) && !isPast(x.date, SHIFTS.find(s => s.id === x.shift)))
+          .sort((a, b) => (a.date + a.shift).localeCompare(b.date + b.shift)) : [];
+        $('mine').innerHTML = upcoming.length ? upcoming.map(x => {
+          const s = SHIFTS.find(y => y.id === x.shift);
+          return `<div class="planning-mine-row">
+            <a href="#" data-day="${x.date}"><b>${longDate(x.date).replace(/^./, c => c.toUpperCase())}</b><span>${s.label}</span></a>
+            <a class="small" href="${calendarUrl(x.date, s)}" target="_blank" rel="noopener">+ Agenda</a>
+          </div>`;
+        }).join('') : '<p class="muted small">Aucune permanence à venir.</p>';
+      }
+
+      function notice(text) { $('notice').textContent = text; }
+
+      // ---------- Actions ----------
+      $('who').addEventListener('submit', e => {
+        e.preventDefault();
+        name = $('who-name').value.trim();
+        if (!name) return;
+        localStorage.setItem(NAME_KEY, name);
+        notice('');
+        render();
+      });
+      let busy = false;
+      $('content').addEventListener('click', async e => {
+        if (swiped) { swiped = false; e.preventDefault(); return; }   // fin d'un glissement : pas un clic
+        // Toucher ailleurs referme le créneau glissé.
+        if (openSwipe && !e.target.closest('.planning-swipe.is-open')) { openSwipe = ''; render(); }
+        const t = e.target.closest('[data-day], [data-signup], [data-cancel], [data-add-drop], [data-close-form], [data-del-time], #change-name');
+        if (!t) return;
+        if (t.dataset.addDrop) {
+          if (!name) { notice('Indique d\'abord ton prénom, en haut de la page.'); $('who-name').focus(); return; }
+          formFor = t.dataset.addDrop; openSwipe = ''; notice(''); render();
+          document.querySelector(`[data-drop-form="${formFor}"] input[name="label"]`).focus();
+          return;
+        }
+        if (t.hasAttribute('data-close-form')) { formFor = ''; render(); return; }
+        if (t.dataset.delTime) {
+          const { delShift, delTime, delLabel } = t.dataset;
+          if (busy || !confirm(`Retirer la livraison « ${delLabel} » de ${hh(delTime)} ?`)) return;
+          busy = true; t.disabled = true;
+          try { await api.removeDelivery(selected, delShift, delTime, delLabel); notice('Livraison retirée.'); }
+          catch (err) { notice(`Impossible d'enregistrer : ${err instanceof TypeError ? 'pas de connexion au planning partagé' : err.message}.`); }
+          busy = false; render();
+          return;
+        }
+        if (t.id === 'change-name') {
+          e.preventDefault();
+          $('who-name').value = name; name = '';
+          render(); $('who-name').focus();
+          return;
+        }
+        if (t.dataset.day) { e.preventDefault(); selected = clamp(t.dataset.day); notice(''); render(); return; }
+        if (!name) { notice('Indique d\'abord ton prénom, en haut de la page.'); $('who-name').focus(); return; }
+        if (busy) return;
+        if (t.dataset.signup) {
+          const other = list.find(x => x.date === selected && same(x.name, name));
+          if (other) {
+            notice(`Tu es déjà inscrit·e de ${SHIFTS.find(s => s.id === other.shift).label} ce jour-là : annule d'abord ce créneau.`);
+            return;
+          }
+        }
+        // Enregistrement : 1 à 2 secondes avec le Sheet. Le bouton affiche l'attente.
+        busy = true;
+        t.disabled = true;
+        t.textContent = t.dataset.signup ? 'Inscription…' : 'Annulation…';
+        try {
+          if (t.dataset.signup) { await api.signup(selected, t.dataset.signup, name); notice('Inscription enregistrée.'); }
+          else { await api.cancel(selected, t.dataset.cancel, name); notice('Inscription annulée.'); }
+        } catch (err) {
+          notice(`Impossible d'enregistrer : ${err instanceof TypeError ? 'pas de connexion au planning partagé' : err.message}.`);
+        }
+        busy = false;
+        render();
+      });
+      // Ajout d'une livraison : heure dans le créneau + nom.
+      $('content').addEventListener('submit', async e => {
+        const form = e.target.closest('[data-drop-form]');
+        if (!form) return;
+        e.preventDefault();
+        if (busy) return;
+        const shift = form.dataset.dropForm, s = SHIFTS.find(x => x.id === shift);
+        const time = form.time.value, label = form.label.value.trim();
+        if (!label) return;
+        if (!time || time < s.start || time > s.end) { notice(`Choisis une heure entre ${hh(s.start)} et ${hh(s.end)}.`); return; }
+        busy = true;
+        const btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true; btn.textContent = 'Ajout…';
+        try { await api.addDelivery(selected, shift, time, label, name); formFor = ''; notice('Livraison ajoutée.'); }
+        catch (err) { notice(`Impossible d'enregistrer : ${err instanceof TypeError ? 'pas de connexion au planning partagé' : err.message}.`); }
+        busy = false; render();
+      });
+
+      // ---------- Glisser un créneau vers la gauche : fait apparaître « + Livraison » ----------
+      const REVEAL = 120;     // largeur du bouton révélé, en px
+      let drag = null, swiped = false;
+      $('slots').addEventListener('pointerdown', e => {
+        const slot = e.target.closest('.planning-slot');
+        if (!slot || slot.classList.contains('is-past') || e.button > 0) return;
+        const wrap = slot.parentElement;
+        drag = { slot, wrap, x: e.clientX, y: e.clientY, base: wrap.classList.contains('is-open') ? -REVEAL : 0, dx: 0, active: false };
+      });
+      $('slots').addEventListener('pointermove', e => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.active) {
+          if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }   // défilement vertical
+          if (Math.abs(dx) < 10) return;
+          drag.active = true;
+          drag.slot.setPointerCapture(e.pointerId);
+          drag.slot.style.transition = 'none';
+        }
+        drag.dx = dx;
+        drag.slot.style.transform = `translateX(${Math.max(-REVEAL - 30, Math.min(0, drag.base + dx))}px)`;
+      });
+      const endDrag = () => {
+        if (!drag) return;
+        const { slot, wrap, base, dx, active } = drag;
+        drag = null;
+        if (!active) return;
+        swiped = true; setTimeout(() => { swiped = false; }, 0);   // ignore le clic qui suit le glissement
+        slot.style.transition = ''; slot.style.transform = '';
+        const open = base + dx < -REVEAL / 2;
+        const id = slot.dataset.slot;
+        openSwipe = open ? id : (openSwipe === id ? '' : openSwipe);
+        document.querySelectorAll('.planning-swipe').forEach(w => {
+          const on = w === wrap && open;
+          w.classList.toggle('is-open', on);
+          const b = w.querySelector('.planning-swipe-action'); if (b) b.tabIndex = on ? 0 : -1;
+        });
+      };
+      $('slots').addEventListener('pointerup', endDrag);
+      $('slots').addEventListener('pointercancel', endDrag);
+
+      $('prev').addEventListener('click', () => { selected = clamp(iso(addDays(fromIso(selected), -7))); notice(''); render(); });
+      $('next').addEventListener('click', () => { selected = clamp(iso(addDays(fromIso(selected), 7))); notice(''); render(); });
+
+      // ---------- Déverrouillage : même mot de passe que le reste de l'app ----------
+      async function start(config) {
+        $('content').hidden = false;
+        apiUrl = config.docsUrl || '';
+        if (apiUrl) api = store;
+        else notice('Mode local : inscriptions gardées sur ce téléphone seulement (planning partagé pas encore configuré).');
+        render();   // affiche tout de suite la dernière liste connue
+        try { await api.load(); render(); }
+        catch (err) {
+          notice(`Planning partagé injoignable : ${err instanceof TypeError ? 'vérifie ta connexion ou le déploiement Apps Script' : err.message}. Dernière liste connue affichée.`);
+        }
+      }
+      try {
+        const config = await window.CoopAuth.unlockStored();
+        if (config) start(config);
+        else window.CoopAuth.requireLogin($('login'), start);
+      } catch (err) {
+        $('login').textContent = `Impossible d'ouvrir la page : ${err.message}`;
+      }
+
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    })();
+  </script>
+  <script src="./nav.js"></script>
+</body>
+</html>

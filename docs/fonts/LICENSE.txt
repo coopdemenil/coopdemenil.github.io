@@ -1,0 +1,5 @@
+barlow-bold.ttf : Barlow, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+dm-sans.ttf     : DM Sans, Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+
+Les deux polices sont distribuées sous SIL Open Font License, version 1.1 :
+https://openfontlicense.org

@@ -169,6 +169,10 @@ Prévisualisation rapide dans le Sheet, sans code :
 Première brique, sans Apps Script : une page web statique dans [`docs/`](docs/), servie par GitHub Pages, installable sur un téléphone comme une app.
 
 - **URL** : https://coopdemenil.github.io/ (le dépôt s'appelle `coopdemenil.github.io` : c'est ce nom qui fait que GitHub Pages sert `docs/` à la racine du domaine ; les anciennes adresses `https://coopdemenil.github.io/scan/…` sont redirigées par [`docs/404.html`](docs/404.html), les QR déjà imprimés ou partagés restent valables)
+- **Pages** :
+  - `/` ([`docs/index.html`](docs/index.html)) : l'accueil de la Coop, avec un lien vers Coop Scan, la liste des cartes et Open Collective.
+  - `/scanner` ([`docs/scanner.html`](docs/scanner.html)) : le scanner. L'accueil y renvoie automatiquement dans deux cas : une adresse avec `?id=` (les QR codes des cartes pointent vers `/?id=<pseudo>`, ils restent donc valables) et l'app « Scanner » installée, qui démarre sur le scanner.
+  - `/cartes` et `/membre` : voir plus bas.
 - **Source unique** : l'onglet **Transactions** du Google Sheet, qui contient l'export CSV des transactions Open Collective. Aucun autre onglet n'est lu.
 - **Identifiant d'une carte** : le pseudo Open Collective du contributeur, colonne « Opposite Account Handle » (ex. `max73`). C'est ce que le QR code encode, sous la forme `https://coopdemenil.github.io/?id=max73`.
 - **Ce qu'affiche l'app après un scan** : le nom du contributeur, son palier, réduit à deux valeurs : « Cotisation mensuelle » dès que la description Open Collective se termine par un palier entre parenthèses (« Cotisation mensuelle », « Précaires, étudiants, RSA… », etc.), sinon « Don ponctuel », « À jour ce mois-ci » ou « Pas de contribution ce mois-ci », la date et le montant de la dernière contribution, et le montant net des 6 derniers mois.
@@ -218,6 +222,75 @@ L'app demande un mot de passe à l'ouverture. Il ne sert pas seulement à masque
 
 Limites à connaître : la page est publique, donc quelqu'un peut télécharger `config.js` et tenter des mots de passe hors ligne. Choisir une phrase longue. Et le Sheet reste lisible par quiconque connaît son URL, le mot de passe protège l'app, pas la feuille.
 
+## Articles des commissions
+
+La page `/commissions` (protégée par le mot de passe de l'app) affiche des articles dont le contenu vient de Google Docs. Les docs sont réservés au compte de la coopérative : l'app passe par un petit Apps Script, [`scripts/docs-proxy.gs`](scripts/docs-proxy.gs), qui tourne avec ce compte et ne lit que les docs d'un dossier Drive précis. Modifier le doc met l'article à jour à sa prochaine ouverture.
+
+### Installation, une seule fois (depuis le compte de la coopérative)
+
+1. Dans Google Drive, créer un dossier, par exemple « App Coop · ressources », et y ranger les docs des articles. Copier l'identifiant du dossier : la fin de son adresse, après `/folders/`.
+2. Aller sur [script.google.com](https://script.google.com) → **Nouveau projet**, coller le contenu de `scripts/docs-proxy.gs`, remplacer `COLLER_ICI_L_IDENTIFIANT_DU_DOSSIER` par l'identifiant du dossier, enregistrer.
+3. **Déployer** → **Nouveau déploiement** → type **Application web** :
+   - Exécuter en tant que : **moi** (le compte de la coopérative) ;
+   - Qui a accès : **Tout le monde**.
+   
+   Autoriser l'accès à Drive quand Google le demande, puis copier l'URL qui finit par `/exec`.
+4. Regénérer `docs/config.js` avec cette URL, qui y est chiffrée comme l'identifiant du Sheet :
+
+   ```
+   node scripts/make-config.mjs 'mot de passe' <sheetId ou URL du Sheet> Transactions --docs=https://script.google.com/macros/s/…/exec
+   ```
+
+   puis incrémenter la version du cache dans [`docs/sw.js`](docs/sw.js). Garder le même mot de passe évite de le redemander partout ; les appareils déjà connectés devront quand même le ressaisir, car la clé change.
+
+### Ajouter un article
+
+1. Créer le Google Doc dans le dossier de l'app (ou l'y déplacer).
+2. Dans [`docs/commissions.html`](docs/commissions.html), ajouter `{ id: 'mon-article', title: 'Mon article', doc: '<identifiant du doc>' }` dans `articles` de la commission. L'identifiant est la partie de l'adresse du doc entre `/d/` et `/edit`.
+
+Rien à redéployer côté Apps Script : il lit tout doc du dossier.
+
+Mise en forme reprise du doc : une ligne entièrement en gras devient un intertitre, une ligne qui commence par « - » une puce, les liens restent cliquables.
+
+Limite : comme pour le Sheet, quelqu'un qui récupère l'URL de l'Apps Script peut lire les docs du dossier sans mot de passe. Ne rien mettre dans ce dossier qui ne puisse pas être lu par les bénévoles.
+
+## Planning des permanences
+
+La page `/planning` (protégée par le mot de passe de l'app) propose trois permanences par jour, 11h – 14h, 14h – 17h et 17h – 20h, sur aujourd'hui et les 30 jours suivants. Chacun s'inscrit avec son prénom, à un seul créneau par jour.
+
+Les inscriptions sont gardées dans l'onglet « Planning » d'un Google Sheet, une ligne par inscription (date, créneau, prénom, date d'inscription). L'app les lit et les modifie via le même Apps Script que les articles, [`scripts/docs-proxy.gs`](scripts/docs-proxy.gs), qui vérifie les règles : créneau existant, dans les 31 jours, pas déjà terminé, un seul par jour et par prénom. Tant que le script n'est pas configuré, la page fonctionne en mode local : les inscriptions restent sur le téléphone.
+
+### Installation, une seule fois (depuis le compte de la coopérative)
+
+1. Créer un nouveau Google Sheet, par exemple « Planning Coop », **sans le partager** : il contient les prénoms des bénévoles. Ne pas réutiliser le Sheet des transactions, qui est lisible par lien. Copier son identifiant : la partie de l'adresse entre `/d/` et `/edit`.
+2. Dans le projet Apps Script existant, remplacer tout le code par le contenu à jour de `scripts/docs-proxy.gs`, puis remplacer `COLLER_ICI_L_IDENTIFIANT_DU_SHEET_PLANNING` par l'identifiant du Sheet, et remettre l'identifiant du dossier dans `FOLDER_ID`. Enregistrer.
+3. En haut de l'éditeur, choisir la fonction `autoriser` puis **▶ Exécuter**, et accepter la demande d'accès en cochant Google Drive **et** Google Sheets. Le journal doit afficher « Sheet du planning : … ». Sans cette étape, le script répond « Vous n'êtes pas autorisé à appeler SpreadsheetApp.openById ».
+4. **Déployer** → **Gérer les déploiements** → crayon → Version : **Nouvelle version** → **Déployer**.
+
+L'URL `/exec` ne change pas : inutile de regénérer `docs/config.js`. L'onglet « Planning » est créé automatiquement à la première inscription.
+
+Le Sheet se consulte et se corrige à la main : supprimer une ligne désinscrit la personne.
+
+### Livraisons
+
+Sur un créneau à venir, glisser la carte vers la gauche fait apparaître **+ Livraison** : on choisit une heure comprise dans le créneau et le nom de la livraison (ex. « Agidra »). Les livraisons s'affichent sous les prénoms des inscrits, avec un × pour les retirer. Elles sont gardées dans l'onglet « Livraisons » du même Sheet (date, créneau, heure, livraison, ajoutée par, ajoutée le), créé automatiquement à la première livraison.
+
+## Évènements
+
+La page `/evenements` (protégée par le mot de passe de l'app) affiche les évènements des 31 prochains jours de l'agenda Google principal du compte de la coopérative. Le même Apps Script les lit (`?action=events`) et ne renvoie que le titre, les horaires et le lieu, jamais la description ni les invités. Pour ajouter un évènement, il suffit de le créer dans Google Agenda avec le compte de la coopérative.
+
+## Menu du bas
+
+[`docs/nav.js`](docs/nav.js) ajoute la barre d'onglets Shifts · Évènements · Scanner · Commissions sur les pages de l'app (accueil, planning, évènements, scanner, commissions, cartes). Pour l'ajouter à une page : `<script src="./nav.js"></script>` avant `</body>`.
+
+## Mettre à jour le script après une modification de `scripts/docs-proxy.gs`
+
+1. Dans l'éditeur Apps Script (fenêtre privée, compte de la coopérative), remplacer tout le code par le contenu à jour, en gardant `FOLDER_ID` et `PLANNING_SHEET_ID`. Enregistrer.
+2. Choisir la fonction `autoriser`, puis **▶ Exécuter**, et accepter les nouveaux accès demandés (Google Agenda depuis l'ajout des évènements).
+3. **Déployer** → **Gérer les déploiements** → le déploiement dont l'URL est dans `docs/config.js` → crayon → Version : **Nouvelle version** → **Déployer**. Mettre à jour seulement un autre déploiement ne change rien pour l'app.
+
+Limites : sans connexion par email, quelqu'un qui a le mot de passe de l'app peut inscrire ou désinscrire n'importe quel prénom. Et un enregistrement prend 1 à 2 secondes.
+
 ## Installer sur le téléphone
 
 L'app affiche une bannière d'aide tant qu'elle n'est pas installée ([`docs/install.js`](docs/install.js)), fermable d'une croix.
@@ -231,7 +304,9 @@ La caméra exige HTTPS, ce que GitHub Pages fournit. Sur iPhone, la caméra dém
 ## Développer en local
 
 ```
-cd docs && python3 -m http.server 8080
+cd docs && npx serve -l 8080
 ```
+
+`serve` résout `/scanner` en `scanner.html`, comme GitHub Pages. Avec `python3 -m http.server 8080`, il faut écrire les adresses avec `.html` (`/scanner.html`, `/cartes.html`) et les liens internes de l'app donnent une 404.
 
 Sur `http://localhost`, la caméra fonctionne sans HTTPS. Pour tester depuis le téléphone, passer par l'URL GitHub Pages de la branche fusionnée.
