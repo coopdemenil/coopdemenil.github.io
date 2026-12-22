@@ -23,7 +23,7 @@
     <h2 class="home-section">Shifts épicerie</h2>
 
     <!-- Pseudo : choisi et modifié uniquement sur l'accueil (coop.prenom) -->
-    <p id="me" class="planning-me small muted" hidden><a href="./">Choisis ton pseudo sur l'accueil</a> pour t'inscrire.</p>
+    <p id="me" class="planning-me small muted" hidden><a href="./">Choisis ton pseudo sur la page d'accueil</a> pour t'inscrire.</p>
 
     <!-- Semaine : flèches + 7 jours -->
     <nav class="planning-week" aria-label="Choisir un jour">
@@ -47,7 +47,8 @@
     (async () => {
       // Trois shifts par jour, tous les jours. On peut s'inscrire à plusieurs shifts le même jour.
       const SHIFTS = [
-        { id: '11', start: '11:00', end: '14:00', label: '11h – 14h' },
+        // dropFrom : heure la plus tôt pour une livraison (le matin, les livraisons arrivent dès 8h).
+        { id: '11', start: '11:00', end: '14:00', label: '11h – 14h', dropFrom: '08:00' },
         { id: '14', start: '14:00', end: '17:00', label: '14h – 17h' },
         { id: '17', start: '17:00', end: '20:00', label: '17h – 20h' },
       ];
@@ -105,6 +106,15 @@
         if (Array.isArray(cached)) list = cached;               // ancien format : inscriptions seules
         else if (cached) { list = cached.signups || []; deliveries = cached.deliveries || []; }
       } catch (_) {}
+      // Heures proposées pour une livraison : toutes les 10 minutes, de dropFrom (ou début du shift) à la fin du shift.
+      const dropFrom = s => s.dropFrom || s.start;
+      function dropTimes(s) {
+        const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3);
+        const out = [];
+        for (let m = toMin(dropFrom(s)); m <= toMin(s.end); m += 10)
+          out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+        return out;
+      }
       const NAME_KEY = 'coop.prenom';
       let name = localStorage.getItem(NAME_KEY) || '';
 
@@ -172,7 +182,7 @@
           else action = `<button type="button" class="planning-btn" data-signup="${s.id}">M'inscrire</button>`;
           const drops = deliveries.filter(x => x.date === selected && x.shift === s.id)
             .sort((a, b) => a.time.localeCompare(b.time))
-            .map(x => `<li>🚚 ${hh(x.time)} · ${esc(x.label)}${past ? '' : `<button type="button" class="planning-drop-del"
+            .map(x => `<li>🚚 ${hh(x.time)} · ${esc(x.label)}${past || !name ? '' : `<button type="button" class="planning-drop-del"
                 data-del-time="${x.time}" data-del-label="${esc(x.label)}" data-del-shift="${s.id}" aria-label="Retirer la livraison ${esc(x.label)}">×</button>`}</li>`).join('');
           // Trois états : vide (gris), pris par d'autres (vert sombre + coche), pris par toi (vert vif + coche).
           const slot = `<div class="planning-slot${mine ? ' is-mine' : ''}${past ? ' is-past' : ''}${who.length ? ' is-filled' : ' is-empty'}" data-slot="${s.id}">
@@ -183,12 +193,12 @@
               ${drops ? `<ul class="planning-drops">${drops}</ul>` : ''}</div>
             ${action}
           </div>`;
-          // Créneau passé : pas de glissement, pas d'ajout de livraison.
-          if (past) return `<div class="planning-swipe" style="--ink:${INK};--bg:${BG}">${slot}</div>`;
+          // Créneau passé ou pas de pseudo : pas de glissement, pas d'ajout de livraison.
+          if (past || !name) return `<div class="planning-swipe" style="--ink:${INK};--bg:${BG}">${slot}</div>`;
           const form = formFor === s.id ? `<form class="planning-drop-form" data-drop-form="${s.id}">
-              <label>Livraison pendant le shift ${s.label}</label>
+              <label>Livraison entre ${hh(dropFrom(s))} et ${hh(s.end)}</label>
               <div class="planning-drop-row">
-                <input type="time" name="time" min="${s.start}" max="${s.end}" step="300" value="${s.start}" required aria-label="Heure">
+                <select name="time" required aria-label="Heure">${dropTimes(s).map(t => `<option value="${t}"${t === s.start ? ' selected' : ''}>${hh(t)}</option>`).join('')}</select>
                 <input type="text" name="label" maxlength="60" placeholder="Nom de la livraison (ex. Agidra)" required aria-label="Nom de la livraison">
               </div>
               <div class="planning-drop-row">
@@ -225,7 +235,7 @@
         const t = e.target.closest('[data-day], [data-signup], [data-cancel], [data-add-drop], [data-close-form], [data-del-time]');
         if (!t) return;
         if (t.dataset.addDrop) {
-          if (!name) { notice('Choisis d\'abord ton pseudo sur l\'accueil.'); return; }
+          if (!name) { notice('Choisis d\'abord ton pseudo sur la page d\'accueil.'); return; }
           formFor = t.dataset.addDrop; openSwipe = ''; notice(''); render();
           document.querySelector(`[data-drop-form="${formFor}"] input[name="label"]`).focus();
           return;
@@ -241,7 +251,7 @@
           return;
         }
         if (t.dataset.day) { e.preventDefault(); selected = clamp(t.dataset.day); notice(''); render(); return; }
-        if (!name) { notice('Choisis d\'abord ton pseudo sur l\'accueil.'); return; }
+        if (!name) { notice('Choisis d\'abord ton pseudo sur la page d\'accueil.'); return; }
         if (busy) return;
         if (t.dataset.signup) {
           if (list.some(x => x.date === selected && x.shift === t.dataset.signup && same(x.name, name))) {
@@ -271,7 +281,7 @@
         const shift = form.dataset.dropForm, s = SHIFTS.find(x => x.id === shift);
         const time = form.time.value, label = form.label.value.trim();
         if (!label) return;
-        if (!time || time < s.start || time > s.end) { notice(`Choisis une heure entre ${hh(s.start)} et ${hh(s.end)}.`); return; }
+        if (!time || time < dropFrom(s) || time > s.end) { notice(`Choisis une heure entre ${hh(dropFrom(s))} et ${hh(s.end)}.`); return; }
         busy = true;
         const btn = form.querySelector('button[type="submit"]');
         btn.disabled = true; btn.textContent = 'Ajout…';
@@ -285,7 +295,7 @@
       let drag = null, swiped = false;
       $('slots').addEventListener('pointerdown', e => {
         const slot = e.target.closest('.planning-slot');
-        if (!slot || slot.classList.contains('is-past') || e.button > 0) return;
+        if (!slot || !name || slot.classList.contains('is-past') || e.button > 0) return;   // sans pseudo : pas de glissement
         const wrap = slot.parentElement;
         drag = { slot, wrap, x: e.clientX, y: e.clientY, base: wrap.classList.contains('is-open') ? -REVEAL : 0, dx: 0, active: false };
       });
