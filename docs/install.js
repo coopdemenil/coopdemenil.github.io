@@ -33,7 +33,7 @@ if (isIOS) {
   if (isSafariIOS) {
     show(`<strong>Installer le raccourci Coop</strong>
       <ol class="install-steps">
-        <li>Appuie sur <span class="ios-key" aria-label="Plus">•••</span> en bas de Safari</li>
+        <li>Appuie sur <span class="ios-key" aria-label="Plus">•••</span> ou <span class="ios-key" aria-label="Menu">☰</span> en bas de Safari</li>
         <li>Puis sur <span class="ios-key" aria-label="Partager">${SHARE_ICON}</span> Partager</li>
         <li>Puis sur « Sur l'écran d'accueil »</li>
       </ol>`);
