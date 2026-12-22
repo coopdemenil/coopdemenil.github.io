@@ -25,6 +25,24 @@
     <!-- Pseudo : choisi et modifié uniquement sur l'accueil (coop.prenom) -->
     <p id="me" class="planning-me small muted" hidden><a href="./">Choisis ton pseudo sur la page d'accueil</a> pour t'inscrire.</p>
 
+    <!-- Lien vers la liste des shifts sans inscrit·e sur les 7 prochains jours (vue #a-remplir) -->
+    <p class="planning-tofill-link"><a href="#a-remplir" id="tofill-link">Voir les shifts à remplir</a></p>
+
+    <!-- Vue « Shifts à remplir » -->
+    <section id="tofill" hidden>
+      <p><a href="#" id="tofill-back" class="planning-tofill-back">← Tous les shifts</a></p>
+      <div class="planning-tofill-head">
+        <h3 class="planning-day-title">Shifts à remplir · 7 prochains jours</h3>
+        <!-- Copie la liste en texte, prête à coller dans Signal -->
+        <button type="button" id="tofill-copy" class="planning-copy" aria-label="Copier la liste pour la partager" title="Copier la liste">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/></svg>
+          <span id="tofill-copied"></span>
+        </button>
+      </div>
+      <div id="tofill-list" class="planning-mine"></div>
+    </section>
+
+    <div id="day-view">
     <!-- Semaine : flèches + 7 jours -->
     <nav class="planning-week" aria-label="Choisir un jour">
       <button type="button" id="prev" class="planning-arrow" aria-label="Semaine précédente">‹</button>
@@ -38,6 +56,7 @@
 
     <h3 class="planning-day-title">Mes prochains shifts</h3>
     <div id="mine" class="planning-mine"></div>
+    </div>
   </main>
 
 
@@ -134,6 +153,7 @@
       const clamp = d => (d < today ? today : d > LAST ? LAST : d);
       let selected = today;
       let openSwipe = '';     // créneau glissé vers la gauche (bouton « + Livraison » visible)
+      let shareText = '';     // liste « à remplir » au format texte, pour le presse-papier
       let formFor = '';       // créneau dont le formulaire de livraison est ouvert
       const $ = id => document.getElementById(id);
       const hh = t => t.replace(':', 'h');   // 15:30 → 15h30
@@ -222,6 +242,38 @@
             <a class="small" href="${calendarUrl(x.date, s)}" target="_blank" rel="noopener">+ Agenda</a>
           </div>`;
         }).join('') : '<p class="muted small">Aucun shift à venir.</p>';
+
+        // Shifts à remplir : aujourd'hui et les 6 jours suivants, shifts pas encore passés et sans inscrit·e.
+        const toFill = [];
+        for (let i = 0; i < 7; i++) {
+          const d = iso(addDays(new Date(), i));
+          for (const s of SHIFTS) {
+            if (!isPast(d, s) && !list.some(x => x.date === d && x.shift === s.id)) toFill.push({ date: d, s });
+          }
+        }
+        // Texte à partager (Signal) : un jour par ligne, puis le lien pour s'inscrire.
+        const byDay = new Map();
+        for (const { date, s } of toFill) byDay.set(date, [...(byDay.get(date) || []), s.label]);
+        shareText = toFill.length
+          ? ['🛒 Shifts épicerie à remplir à la Coop (7 prochains jours) :', '',
+             ...[...byDay].map(([d, labels]) => `• ${longDate(d).replace(/^./, c => c.toUpperCase())} : ${labels.join(', ')}`),
+             '', `Pour t'inscrire : ${new URL('./planning', location.href).href}`].join('\n')
+          : '';
+        $('tofill-copy').hidden = !toFill.length;
+        $('tofill-link').textContent = toFill.length ? `Voir les shifts à remplir (${toFill.length}) →` : 'Voir les shifts à remplir →';
+        $('tofill-list').innerHTML = toFill.length ? toFill.map(({ date, s }) => {
+          const drops = deliveries.filter(x => x.date === date && x.shift === s.id).length;
+          return `<div class="planning-mine-row">
+            <a href="#" data-day="${date}"><b>${longDate(date).replace(/^./, c => c.toUpperCase())}</b><span>${s.label}${drops ? ` · 🚚 ${drops} livraison${drops > 1 ? 's' : ''}` : ''}</span></a>
+            <span class="small muted">Personne</span>
+          </div>`;
+        }).join('') : '<p class="muted small">Tous les shifts des 7 prochains jours ont au moins une personne inscrite.</p>';
+
+        // Vue affichée : la liste « à remplir » ou le planning du jour.
+        const tofillView = location.hash === '#a-remplir';
+        $('tofill').hidden = !tofillView;
+        $('day-view').hidden = tofillView;
+        document.querySelector('.planning-tofill-link').hidden = tofillView;
       }
 
       function notice(text) { $('notice').textContent = text; }
@@ -250,7 +302,12 @@
           busy = false; render();
           return;
         }
-        if (t.dataset.day) { e.preventDefault(); selected = clamp(t.dataset.day); notice(''); render(); return; }
+        if (t.dataset.day) {
+          e.preventDefault(); selected = clamp(t.dataset.day); notice('');
+          // Depuis « Shifts à remplir » : revient au planning, sur le jour choisi.
+          if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+          render(); window.scrollTo(0, 0); return;
+        }
         if (!name) { notice('Choisis d\'abord ton pseudo sur la page d\'accueil.'); return; }
         if (busy) return;
         if (t.dataset.signup) {
@@ -331,6 +388,19 @@
       $('slots').addEventListener('pointerup', endDrag);
       $('slots').addEventListener('pointercancel', endDrag);
 
+      $('tofill-copy').addEventListener('click', async () => {
+        if (!shareText) return;
+        try { await navigator.clipboard.writeText(shareText); }
+        catch (_) {
+          // Ancien navigateur : copie via un champ temporaire.
+          const ta = Object.assign(document.createElement('textarea'), { value: shareText });
+          document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        }
+        $('tofill-copied').textContent = 'Copié !';
+        setTimeout(() => { $('tofill-copied').textContent = ''; }, 2000);
+      });
+      $('tofill-back').addEventListener('click', e => { e.preventDefault(); history.replaceState(null, '', location.pathname + location.search); render(); });
+      addEventListener('hashchange', render);
       $('prev').addEventListener('click', () => { selected = clamp(iso(addDays(fromIso(selected), -7))); notice(''); render(); });
       $('next').addEventListener('click', () => { selected = clamp(iso(addDays(fromIso(selected), 7))); notice(''); render(); });
 

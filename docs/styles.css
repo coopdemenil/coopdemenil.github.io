@@ -602,3 +602,13 @@ nav.commission-articles b { font-size: var(--fs-item); }
 /* Livraison : liste d'heures (au lieu du champ heure libre), même look que le champ texte voisin */
 .planning-drop-row select { flex: none; width: 96px; padding: 10px; border: 1px solid var(--rule, #333); border-radius: 8px;
   background: #3a3a3a; color: var(--fg); font-size: 16px; }
+/* Shifts : lien « Shifts à remplir » et retour */
+.planning-tofill-link { margin: 0 0 12px; font-size: var(--fs-small, 14px); }
+.planning-tofill-link a, .planning-tofill-back { text-decoration: underline; text-underline-offset: 2px; }
+#tofill > p { margin: 0 0 12px; font-size: var(--fs-small, 14px); }
+/* Shifts à remplir : titre + bouton copier */
+.planning-tofill-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.planning-tofill-head .planning-day-title { margin: 0; }
+.planning-copy { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 0; padding: 8px 10px;
+  background: var(--btn-soft); color: var(--fg); border: 0; border-radius: 8px; font-size: var(--fs-small, 14px); }
+.planning-copy span:empty { display: none; }
