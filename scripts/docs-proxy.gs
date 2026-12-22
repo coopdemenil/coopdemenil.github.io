@@ -25,6 +25,8 @@ const TZ = 'Europe/Paris';
 const DAYS_AHEAD = 30;                                   // aujourd'hui + 30 jours = 31 jours ouverts
 const SHIFTS = { '11': '14:00', '14': '17:00', '17': '20:00' };   // créneau → heure de fin
 const SHIFT_START = { '11': '11:00', '14': '14:00', '17': '17:00' };
+// Heure la plus tôt pour une livraison : le matin, dès 8h ; sinon le début du shift.
+const DELIVERY_START = { '11': '08:00', '14': '14:00', '17': '17:00' };
 
 // À lancer une fois depuis l'éditeur (▶ Exécuter) : ouvre la demande d'autorisation
 // pour Drive, Google Sheets et Google Agenda. doGet seul ne touche à rien sans paramètres.
@@ -177,7 +179,7 @@ function changeDelivery(p) {
   const date = String(p.date || ''), shift = String(p.shift || '');
   const time = String(p.time || ''), label = String(p.label || '').trim(), name = String(p.name || '').trim();
   checkSlot(date, shift);
-  if (!/^\d{2}:\d{2}$/.test(time) || time < SHIFT_START[shift] || time > SHIFTS[shift]) throw new Error('heure hors du créneau');
+  if (!/^\d{2}:\d{2}$/.test(time) || time < DELIVERY_START[shift] || time > SHIFTS[shift]) throw new Error('heure hors du créneau');
   if (!label || label.length > 60) throw new Error('nom de la livraison manquant ou trop long');
 
   const lock = LockService.getScriptLock();

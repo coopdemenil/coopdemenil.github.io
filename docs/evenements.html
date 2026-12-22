@@ -23,7 +23,7 @@
     <h2 class="home-section">Évènements</h2>
 
     <!-- Pseudo : choisi et modifié uniquement sur l'accueil (coop.prenom) -->
-    <p id="me" class="planning-me small muted" hidden><a href="./">Choisis ton pseudo sur l'accueil</a> pour participer.</p>
+    <p id="me" class="planning-me small muted" hidden><a href="./">Choisis ton pseudo sur la page d'accueil</a> pour participer.</p>
 
     <p id="notice" class="planning-notice small" aria-live="polite"></p>
     <div id="list" class="events-list"></div>
@@ -102,7 +102,7 @@
       $('content').addEventListener('click', async e => {
         const t = e.target.closest('[data-join], [data-leave]');
         if (!t) return;
-        if (!name) { $('notice').textContent = 'Choisis d\'abord ton pseudo sur l\'accueil.'; return; }
+        if (!name) { $('notice').textContent = 'Choisis d\'abord ton pseudo sur la page d\'accueil.'; return; }
         if (busy || !apiUrl) return;
         busy = true; t.disabled = true;
         const join = !!t.dataset.join;

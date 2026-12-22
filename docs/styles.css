@@ -599,3 +599,6 @@ nav.commission-articles b { font-size: var(--fs-item); }
 /* Fiche d'une commission : sous-titre plus petit, plus d'air sous le nom */
 .commission-card h2 { margin-bottom: 0; }
 .commission-card p { margin-top: 12px; font-size: var(--fs-small, 14px); color: var(--muted); }
+/* Livraison : liste d'heures (au lieu du champ heure libre), même look que le champ texte voisin */
+.planning-drop-row select { flex: none; width: 96px; padding: 10px; border: 1px solid var(--rule, #333); border-radius: 8px;
+  background: #3a3a3a; color: var(--fg); font-size: 16px; }
