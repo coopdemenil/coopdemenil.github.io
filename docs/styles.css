@@ -355,7 +355,7 @@ b, strong { color: var(--fg); }
 h1, header.brand h1, .home-section {
   font: 700 var(--fs-title)/1.12 var(--font-title); letter-spacing: .015em; }
 .home-section { margin: 24px 0 8px; }
-#list > .home-section { margin-top: 4px; margin-bottom: 20px; }
+#list > .home-section { margin-top: 4px; }
 
 /* Noms sur les fiches et les cartes principales */
 .member h2, .big-card h2, .home-hero h2, .commission-card h2 {
@@ -528,3 +528,16 @@ body.has-tabbar { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 /* Accueil : prochains shifts (cartes cliquables, même look que les évènements) */
 a.event-card.home-shift { display: block; text-decoration: none; }
 #my-shifts > p a { color: var(--accent); }
+
+/* Espace sous les titres de page et de section : 12 px partout, comme entre « Shifts épicerie » et la ligne du pseudo */
+.home-section, .planning .home-section, #list > .home-section { margin-bottom: 12px; }
+.planning-notice:empty { display: none; }
+
+/* Scanner : vert au lieu du corail et du bordeaux */
+.scanner-page { --accent: #a0debc; --btn: #2f6b50; --btn-soft: #12271e; --btn-soft-fg: #a0debc; }
+.scanner-page button:active { background: #3a8262; }
+.scanner-page .back:active, .scanner-page label.secondary:active { background: #1c3a2d; }
+
+/* Accueil : déconnexion en bas de page */
+.home-logout { margin: 28px 0 8px; text-align: center; font-size: var(--fs-small); }
+.home-logout a { color: var(--muted); }

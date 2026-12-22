@@ -42,6 +42,9 @@
       <a href="./cartes"><span><b>Toutes les cartes sociétaires</b></span><span aria-hidden="true">→</span></a>
       <a href="https://opencollective.com/cooperative-de-menilmontant" target="_blank" rel="noopener"><span><b>Cotiser sur Open Collective</b></span><span aria-hidden="true">↗</span></a>
     </nav>
+
+    <!-- Déconnexion : oublie le mot de passe sur ce téléphone (affiché seulement si l'app est déverrouillée) -->
+    <p class="home-logout" id="logout-row" hidden><a href="#" id="logout">Se déconnecter</a></p>
   </main>
 
 
@@ -108,6 +111,16 @@
       let config = null;
       try { config = await window.CoopAuth.unlockStored(); } catch (_) {}
       render(cached, !!config);
+      if (config) {
+        document.getElementById('logout-row').hidden = false;
+        document.getElementById('logout').addEventListener('click', e => {
+          e.preventDefault();
+          window.CoopAuth.forget();
+          // Articles des commissions gardés pour le hors-ligne : ils ne doivent pas rester lisibles sans mot de passe.
+          try { Object.keys(localStorage).filter(k => k.startsWith('gdoc:')).forEach(k => localStorage.removeItem(k)); } catch (_) {}
+          location.reload();
+        });
+      }
       try {
         if (config && config.docsUrl && name) {
           const r = await fetch(`${config.docsUrl}?action=planning`, { cache: 'no-store' });
