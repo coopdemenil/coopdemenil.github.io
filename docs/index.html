@@ -28,6 +28,7 @@
     <h1 class="home-brand"><span>La Coopérative <i>de</i></span><strong>MÉNILMONTANT</strong></h1>
   </header>
 
+  <!-- Accueil sans mot de passe : seuls « Mes prochains shifts » ont besoin de l'app déverrouillée -->
   <main>
     <!-- Bannière « Installer le raccourci Coop » (install.js) : masquée une fois l'app installée ou la bannière fermée -->
     <div id="install" class="install" hidden></div>
@@ -75,9 +76,9 @@
         return new Date(y, m - 1, j).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase()); };
       const hh = t => t.replace(':', 'h');
 
-      function render(data) {
-        if (!name) {
-          box.innerHTML = '<p class="small muted">Indique ton prénom dans <a href="./planning">Shifts</a> pour voir ici tes prochains shifts.</p>';
+      function render(data, unlocked) {
+        if (!name || !unlocked) {
+          box.innerHTML = '<p class="small muted"><a href="./planning">Rentre le mot de passe et ajoute ton nom</a> pour voir tes prochains shifts ici.</p>';
           return;
         }
         const now = new Date();
@@ -98,21 +99,21 @@
         }).join('') + '<p class="small"><a href="./planning">Voir tous les shifts →</a></p>';
       }
 
+      // Prochains shifts : seulement si l'app est déjà déverrouillée sur ce téléphone (mot de passe saisi une fois).
       let cached = {};
       try {
         const c = JSON.parse(localStorage.getItem('coop.planning'));
         cached = Array.isArray(c) ? { signups: c } : (c || {});
       } catch (_) {}
-      render(cached);
-
-      // Mise à jour depuis le planning partagé, seulement si l'app est déjà déverrouillée sur ce téléphone.
+      let config = null;
+      try { config = await window.CoopAuth.unlockStored(); } catch (_) {}
+      render(cached, !!config);
       try {
-        const config = await window.CoopAuth.unlockStored();
         if (config && config.docsUrl && name) {
           const r = await fetch(`${config.docsUrl}?action=planning`, { cache: 'no-store' });
           const res = await r.json();
           if (!res.error) {
-            render(res);
+            render(res, true);
             localStorage.setItem('coop.planning', JSON.stringify({ signups: res.signups, deliveries: res.deliveries || [] }));
           }
         }
