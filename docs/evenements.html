@@ -21,6 +21,17 @@
 
   <main id="content" class="events" hidden>
     <h2 class="home-section">Évènements</h2>
+
+    <!-- Pseudo : le même que pour les shifts (gardé sur le téléphone) -->
+    <form id="who" class="planning-who" hidden>
+      <label for="who-name">Entre ton pseudo</label>
+      <div class="planning-who-row">
+        <input id="who-name" type="text" autocomplete="nickname" maxlength="40" required>
+        <button type="submit">Valider</button>
+      </div>
+    </form>
+    <p id="me" class="planning-me small muted" hidden></p>
+
     <p id="notice" class="planning-notice small" aria-live="polite"></p>
     <div id="list" class="events-list"></div>
   </main>
@@ -41,7 +52,18 @@
       const hm = d => `${d.getHours()}h${d.getMinutes() ? pad(d.getMinutes()) : ''}`;
       const dayTitle = d => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
 
-      function render(events) {
+      // Pseudo partagé avec la page Shifts.
+      const NAME_KEY = 'coop.prenom';
+      let name = localStorage.getItem(NAME_KEY) || '';
+      const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+      let events = [];
+      let apiUrl = '';
+      let busy = false;
+
+      function render() {
+        $('who').hidden = !!name;
+        $('me').hidden = !name;
+        if (name) $('me').innerHTML = `Participations au nom de <b>${esc(name)}</b> · <a href="#" id="change-name">changer</a>`;
         if (!events.length) { $('list').innerHTML = '<p class="muted small">Aucun évènement prévu.</p>'; return; }
         // Regroupe par jour de début. Un évènement sur la journée entière s'affiche « Toute la journée ».
         const byDay = new Map();
@@ -56,28 +78,73 @@
           ${items.map(e => {
             const s = new Date(e.start), en = new Date(e.end);
             const when = e.allDay ? 'Toute la journée' : `${hm(s)} – ${hm(en)}`;
-            return `<div class="event-card">
-              <b>${esc(e.title || 'Sans titre')}</b>
-              <span>${when}</span>
-              ${e.location ? `<small>📍 ${esc(e.location)}</small>` : ''}
+            const team = e.team || [];
+            const mine = !!name && team.some(n => same(n, name));
+            // Mon pseudo en premier, puis les autres.
+            const names = [mine && name, ...team.filter(n => !name || !same(n, name))].filter(Boolean).map(esc);
+            const action = !e.key ? '' : mine
+              ? `<button type="button" class="planning-btn soft" data-leave="${esc(e.key)}">Ne plus participer</button>`
+              : `<button type="button" class="planning-btn" data-join="${esc(e.key)}">Participer</button>`;
+            return `<div class="event-card${mine ? ' is-mine' : ''}">
+              <div class="event-main">
+                <b>${esc(e.title || 'Sans titre')}${team.length ? '<i class="planning-check" role="img" aria-label="Équipe formée">✓</i>' : ''}</b>
+                <span>${when}</span>
+                ${e.location ? `<small>📍 ${esc(e.location)}</small>` : ''}
+                <small class="event-team">Équipe : ${names.length ? `<strong>${names.join(', ')}</strong>` : 'personne pour l\'instant'}</small>
+              </div>
+              ${action}
             </div>`;
           }).join('')}`).join('');
       }
+
+      function save() { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ events, at: Date.now() })); } catch (_) {} }
+
+      async function call(params) {
+        const r = await fetch(`${apiUrl}?${new URLSearchParams(params)}`, { cache: 'no-store' });
+        if (!r.ok) throw new Error(`erreur ${r.status}`);
+        const res = await r.json();
+        if (res.error === 'demande inconnue') throw new Error('le script Apps Script doit être mis à jour (voir le README)');
+        if (res.error) throw new Error(res.error);
+        events = res.events; save();
+      }
+
+      $('who').addEventListener('submit', e => {
+        e.preventDefault();
+        name = $('who-name').value.trim();
+        if (!name) return;
+        localStorage.setItem(NAME_KEY, name);
+        $('notice').textContent = '';
+        render();
+      });
+      $('content').addEventListener('click', async e => {
+        const t = e.target.closest('[data-join], [data-leave], #change-name');
+        if (!t) return;
+        if (t.id === 'change-name') { e.preventDefault(); $('who-name').value = name; name = ''; render(); $('who-name').focus(); return; }
+        if (!name) { $('notice').textContent = 'Entre d\'abord ton pseudo, en haut de la page.'; $('who-name').focus(); return; }
+        if (busy || !apiUrl) return;
+        busy = true; t.disabled = true;
+        const join = !!t.dataset.join;
+        t.textContent = join ? 'Inscription…' : 'Annulation…';
+        try {
+          await call({ action: join ? 'join' : 'leave', event: t.dataset.join || t.dataset.leave, name });
+          $('notice').textContent = join ? 'Tu participes à cet évènement.' : 'Participation annulée.';
+        } catch (err) {
+          $('notice').textContent = `Impossible d'enregistrer : ${err instanceof TypeError ? 'pas de connexion à l\'agenda partagé' : err.message}.`;
+        }
+        busy = false; render();
+      });
 
       async function start(config) {
         $('content').hidden = false;
         let cached = null;
         try { cached = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (_) {}
-        if (cached) render(cached.events);
-        if (!config.docsUrl) { $('notice').textContent = 'Agenda pas encore configuré (adresse de l\'Apps Script absente de config.js).'; return; }
+        if (cached) { events = cached.events || []; }
+        render();
+        apiUrl = config.docsUrl || '';
+        if (!apiUrl) { $('notice').textContent = 'Agenda pas encore configuré (adresse de l\'Apps Script absente de config.js).'; return; }
         try {
-          const r = await fetch(`${config.docsUrl}?action=events`, { cache: 'no-store' });
-          if (!r.ok) throw new Error(`erreur ${r.status}`);
-          const res = await r.json();
-          if (res.error === 'demande inconnue') throw new Error('le script Apps Script doit être mis à jour pour l\'agenda (voir le README)');
-          if (res.error) throw new Error(res.error);
-          render(res.events);
-          try { localStorage.setItem(CACHE_KEY, JSON.stringify({ events: res.events, at: Date.now() })); } catch (_) {}
+          await call({ action: 'events' });
+          render();
         } catch (err) {
           const why = err instanceof TypeError ? 'vérifie ta connexion ou le déploiement Apps Script' : err.message;
           $('notice').textContent = cached
