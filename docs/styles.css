@@ -612,3 +612,9 @@ nav.commission-articles b { font-size: var(--fs-item); }
 .planning-copy { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 0; padding: 8px 10px;
   background: var(--btn-soft); color: var(--fg); border: 0; border-radius: 8px; font-size: var(--fs-small, 14px); }
 .planning-copy span:empty { display: none; }
+/* Shifts à remplir : une ligne par jour, horaires côte à côte */
+.planning-tofill-row { display: block; margin-bottom: 6px; padding: 10px 12px; border-radius: 8px; background: #161616;
+  border-left: 3px solid #3a3a3a; color: var(--fg); text-decoration: none; }
+.planning-tofill-row b { display: block; margin-bottom: 6px; font-weight: 400; }
+.planning-tofill-hours { display: flex; flex-wrap: wrap; gap: 6px; }
+.planning-tofill-hours i { padding: 3px 8px; border-radius: 6px; background: #262626; font-style: normal; font-size: var(--fs-small, 14px); }
