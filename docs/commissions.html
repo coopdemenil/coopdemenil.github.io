@@ -99,7 +99,7 @@
           $('detail-card').innerHTML =
             `<span class="commission-emoji big" aria-hidden="true">${c.emoji}</span>
              <h2>${c.name}</h2>
-             ${arts.length ? '' : '<p class="muted">Les informations de cette commission arrivent bientôt.</p>'}`;
+             ${arts.length ? '' : '<p class="muted">Pas encore de ressources disponibles.</p>'}`;
           $('detail-articles').innerHTML = arts.map(x =>
             `<a href="#${c.id}/${x.id}"><span><b>${x.title}</b></span><span aria-hidden="true">→</span></a>`).join('');
           document.title = `${c.name} · Ressources commissions`;
