@@ -22,15 +22,8 @@
   <main id="content" class="events" hidden>
     <h2 class="home-section">Évènements</h2>
 
-    <!-- Pseudo : le même que pour les shifts (gardé sur le téléphone) -->
-    <form id="who" class="planning-who" hidden>
-      <label for="who-name">Entre ton pseudo</label>
-      <div class="planning-who-row">
-        <input id="who-name" type="text" autocomplete="nickname" maxlength="40" required>
-        <button type="submit">Valider</button>
-      </div>
-    </form>
-    <p id="me" class="planning-me small muted" hidden></p>
+    <!-- Pseudo : choisi et modifié uniquement sur l'accueil (coop.prenom) -->
+    <p id="me" class="planning-me small muted" hidden><a href="./">Choisis ton pseudo sur l'accueil</a> pour participer.</p>
 
     <p id="notice" class="planning-notice small" aria-live="polite"></p>
     <div id="list" class="events-list"></div>
@@ -61,9 +54,7 @@
       let busy = false;
 
       function render() {
-        $('who').hidden = !!name;
-        $('me').hidden = !name;
-        if (name) $('me').innerHTML = `Participations au nom de <b>${esc(name)}</b> · <a href="#" id="change-name">changer</a>`;
+        $('me').hidden = !!name;
         if (!events.length) { $('list').innerHTML = '<p class="muted small">Aucun évènement prévu.</p>'; return; }
         // Regroupe par jour de début. Un évènement sur la journée entière s'affiche « Toute la journée ».
         const byDay = new Map();
@@ -108,19 +99,10 @@
         events = res.events; save();
       }
 
-      $('who').addEventListener('submit', e => {
-        e.preventDefault();
-        name = $('who-name').value.trim();
-        if (!name) return;
-        localStorage.setItem(NAME_KEY, name);
-        $('notice').textContent = '';
-        render();
-      });
       $('content').addEventListener('click', async e => {
-        const t = e.target.closest('[data-join], [data-leave], #change-name');
+        const t = e.target.closest('[data-join], [data-leave]');
         if (!t) return;
-        if (t.id === 'change-name') { e.preventDefault(); $('who-name').value = name; name = ''; render(); $('who-name').focus(); return; }
-        if (!name) { $('notice').textContent = 'Entre d\'abord ton pseudo, en haut de la page.'; $('who-name').focus(); return; }
+        if (!name) { $('notice').textContent = 'Choisis d\'abord ton pseudo sur l\'accueil.'; return; }
         if (busy || !apiUrl) return;
         busy = true; t.disabled = true;
         const join = !!t.dataset.join;

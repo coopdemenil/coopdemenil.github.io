@@ -22,15 +22,8 @@
   <main id="content" class="planning" hidden>
     <h2 class="home-section">Shifts épicerie</h2>
 
-    <!-- Prénom : demandé une fois, il sert à s'inscrire (en attendant la connexion par email) -->
-    <form id="who" class="planning-who" hidden>
-      <label for="who-name">Entre ton pseudo</label>
-      <div class="planning-who-row">
-        <input id="who-name" type="text" autocomplete="given-name" maxlength="40" required>
-        <button type="submit">Valider</button>
-      </div>
-    </form>
-    <p id="me" class="planning-me small muted" hidden></p>
+    <!-- Pseudo : choisi et modifié uniquement sur l'accueil (coop.prenom) -->
+    <p id="me" class="planning-me small muted" hidden><a href="./">Choisis ton pseudo sur l'accueil</a> pour t'inscrire.</p>
 
     <!-- Semaine : flèches + 7 jours -->
     <nav class="planning-week" aria-label="Choisir un jour">
@@ -150,9 +143,7 @@
         const mineOn = date => list.find(x => x.date === date && same(x.name, name));
 
         // Prénom
-        $('who').hidden = !!name;
-        $('me').hidden = !name;
-        if (name) $('me').innerHTML = `Inscriptions au nom de <b>${esc(name)}</b> · <a href="#" id="change-name">changer</a>`;
+        $('me').hidden = !!name;
 
         // Semaine du jour choisi
         const start = monday(fromIso(selected));
@@ -226,23 +217,15 @@
       function notice(text) { $('notice').textContent = text; }
 
       // ---------- Actions ----------
-      $('who').addEventListener('submit', e => {
-        e.preventDefault();
-        name = $('who-name').value.trim();
-        if (!name) return;
-        localStorage.setItem(NAME_KEY, name);
-        notice('');
-        render();
-      });
       let busy = false;
       $('content').addEventListener('click', async e => {
         if (swiped) { swiped = false; e.preventDefault(); return; }   // fin d'un glissement : pas un clic
         // Toucher ailleurs referme le créneau glissé.
         if (openSwipe && !e.target.closest('.planning-swipe.is-open')) { openSwipe = ''; render(); }
-        const t = e.target.closest('[data-day], [data-signup], [data-cancel], [data-add-drop], [data-close-form], [data-del-time], #change-name');
+        const t = e.target.closest('[data-day], [data-signup], [data-cancel], [data-add-drop], [data-close-form], [data-del-time]');
         if (!t) return;
         if (t.dataset.addDrop) {
-          if (!name) { notice('Entre d\'abord ton pseudo, en haut de la page.'); $('who-name').focus(); return; }
+          if (!name) { notice('Choisis d\'abord ton pseudo sur l\'accueil.'); return; }
           formFor = t.dataset.addDrop; openSwipe = ''; notice(''); render();
           document.querySelector(`[data-drop-form="${formFor}"] input[name="label"]`).focus();
           return;
@@ -257,14 +240,8 @@
           busy = false; render();
           return;
         }
-        if (t.id === 'change-name') {
-          e.preventDefault();
-          $('who-name').value = name; name = '';
-          render(); $('who-name').focus();
-          return;
-        }
         if (t.dataset.day) { e.preventDefault(); selected = clamp(t.dataset.day); notice(''); render(); return; }
-        if (!name) { notice('Entre d\'abord ton pseudo, en haut de la page.'); $('who-name').focus(); return; }
+        if (!name) { notice('Choisis d\'abord ton pseudo sur l\'accueil.'); return; }
         if (busy) return;
         if (t.dataset.signup) {
           if (list.some(x => x.date === selected && x.shift === t.dataset.signup && same(x.name, name))) {

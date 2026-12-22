@@ -33,6 +33,17 @@
     <!-- Bannière « Installer le raccourci Coop » (install.js) : masquée une fois l'app installée ou la bannière fermée -->
     <div id="install" class="install" hidden></div>
 
+    <!-- Pseudo : le seul endroit où on le choisit et le change (sert aux shifts et aux évènements) -->
+    <h2 class="home-section">Mon pseudo</h2>
+    <form id="who" class="planning-who" hidden>
+      <label for="who-name">Entre ton pseudo</label>
+      <div class="planning-who-row">
+        <input id="who-name" type="text" autocomplete="nickname" maxlength="40" required>
+        <button type="submit">Valider</button>
+      </div>
+    </form>
+    <p id="me" class="planning-me" hidden></p>
+
     <!-- Mes prochains shifts : lus depuis le planning (dernière liste connue, puis mise à jour si l'app est déverrouillée) -->
     <h2 class="home-section">Mes prochains shifts</h2>
     <div id="my-shifts" class="events-list"></div>
@@ -77,6 +88,24 @@
       const SHIFTS = { '11': ['11:00', '14:00', '11h – 14h'], '14': ['14:00', '17:00', '14h – 17h'], '17': ['17:00', '20:00', '17h – 20h'] };
       const box = document.getElementById('my-shifts');
       const name = localStorage.getItem('coop.prenom') || '';
+      // Pseudo : affiché avec « changer », ou formulaire s'il n'y en a pas encore.
+      const who = document.getElementById('who'), me = document.getElementById('me'), whoName = document.getElementById('who-name');
+      const escName = t => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+      who.hidden = !!name;
+      me.hidden = !name;
+      if (name) me.innerHTML = `Inscriptions au nom de <b>${escName(name)}</b> · <a href="#" id="change-name">changer</a>`;
+      me.addEventListener('click', e => {
+        if (e.target.id !== 'change-name') return;
+        e.preventDefault();
+        whoName.value = name; who.hidden = false; me.hidden = true; whoName.focus();
+      });
+      who.addEventListener('submit', e => {
+        e.preventDefault();
+        const v = whoName.value.trim();
+        if (!v) return;
+        localStorage.setItem('coop.prenom', v);
+        location.reload();   // recharge les sections « Mes prochains… » avec le nouveau pseudo
+      });
       const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
       const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const dayTitle = d => { const [y, m, j] = d.split('-').map(Number);
@@ -85,7 +114,9 @@
 
       function render(data, unlocked) {
         if (!name || !unlocked) {
-          box.innerHTML = '<p class="small muted"><a href="./planning">Rentre le mot de passe et ajoute ton nom</a> pour voir tes prochains shifts ici.</p>';
+          box.innerHTML = !unlocked
+            ? '<p class="small muted"><a href="./planning">Rentre le mot de passe</a> pour voir tes prochains shifts ici.</p>'
+            : '<p class="small muted">Entre ton pseudo ci-dessus pour voir tes prochains shifts ici.</p>';
           return;
         }
         const now = new Date();
@@ -103,7 +134,7 @@
             <b>${dayTitle(x.date)}</b><span>${SHIFTS[x.shift][2]}</span>
             ${drops.map(t => `<small>${t}</small>`).join('')}
           </a>`;
-        }).join('') + '<p class="small"><a href="./planning">Voir tous les shifts →</a></p>';
+        }).join('');
       }
 
       // Prochains shifts : seulement si l'app est déjà déverrouillée sur ce téléphone (mot de passe saisi une fois).
@@ -121,7 +152,9 @@
       const hm = d => `${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}`;
       function renderEvents(events, unlocked) {
         if (!name || !unlocked) {
-          evBox.innerHTML = '<p class="small muted"><a href="./evenements">Rentre le mot de passe et ajoute ton nom</a> pour voir tes prochains évènements ici.</p>';
+          evBox.innerHTML = !unlocked
+            ? '<p class="small muted"><a href="./evenements">Rentre le mot de passe</a> pour voir tes prochains évènements ici.</p>'
+            : '<p class="small muted">Entre ton pseudo ci-dessus pour voir tes prochains évènements ici.</p>';
           return;
         }
         const now = new Date();
@@ -137,7 +170,7 @@
             <b>${esc(e.title || 'Sans titre')}</b><span>${d} · ${e.allDay ? 'toute la journée' : `${hm(s)} – ${hm(en)}`}</span>
             ${e.location ? `<small>📍 ${esc(e.location)}</small>` : ''}
           </a>`;
-        }).join('') + '<p class="small"><a href="./evenements">Voir tous les évènements →</a></p>';
+        }).join('');
       }
       let cachedEvents = [];
       try { cachedEvents = (JSON.parse(localStorage.getItem('coop.evenements')) || {}).events || []; } catch (_) {}
