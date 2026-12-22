@@ -593,3 +593,9 @@ nav.commission-articles b { font-size: var(--fs-item); }
 /* Menu du bas : libellés et icônes ne changent pas ; l'onglet actif se repère au trait rouge sous son libellé */
 .tabbar a.active { color: var(--fg); }
 .tabbar a.active { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-color: #b91722; }
+/* Liste des commissions sans bordures : lignes séparées par un trait, comme les liens de l'accueil */
+.commission-tiles { gap: 0; }
+.commission-tile { padding: 14px 0; background: none; border: 0; border-bottom: 1px solid #292929; border-radius: 0; }
+/* Fiche d'une commission : sous-titre plus petit, plus d'air sous le nom */
+.commission-card h2 { margin-bottom: 0; }
+.commission-card p { margin-top: 12px; font-size: var(--fs-small, 14px); color: var(--muted); }
