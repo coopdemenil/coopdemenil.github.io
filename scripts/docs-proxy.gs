@@ -132,7 +132,7 @@ function change(p) {
     if (p.action === 'signup') {
       const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
       if (date === today() && now.slice(11) >= SHIFTS[shift]) throw new Error('ce créneau est terminé');
-      if (all.some(r => r.date === date && same(r.name, name))) throw new Error('tu as déjà un créneau ce jour-là');
+      if (all.some(r => r.date === date && r.shift === shift && same(r.name, name))) throw new Error('tu es déjà inscrit·e sur ce shift');
       sheet().appendRow([date, shift, name, now]);
     } else {
       const mine = all.filter(r => r.date === date && r.shift === shift && same(r.name, name));

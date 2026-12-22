@@ -256,9 +256,9 @@ Limite : comme pour le Sheet, quelqu'un qui récupère l'URL de l'Apps Script pe
 
 ## Planning des permanences
 
-La page `/planning` (protégée par le mot de passe de l'app) propose trois permanences par jour, 11h – 14h, 14h – 17h et 17h – 20h, sur aujourd'hui et les 30 jours suivants. Chacun s'inscrit avec son prénom, à un seul créneau par jour.
+La page `/planning` (protégée par le mot de passe de l'app) propose trois permanences par jour, 11h – 14h, 14h – 17h et 17h – 20h, sur aujourd'hui et les 30 jours suivants. Chacun s'inscrit avec son pseudo, sur autant de shifts qu'il veut (plusieurs le même jour possible) ; plusieurs personnes peuvent prendre le même shift.
 
-Les inscriptions sont gardées dans l'onglet « Planning » d'un Google Sheet, une ligne par inscription (date, créneau, prénom, date d'inscription). L'app les lit et les modifie via le même Apps Script que les articles, [`scripts/docs-proxy.gs`](scripts/docs-proxy.gs), qui vérifie les règles : créneau existant, dans les 31 jours, pas déjà terminé, un seul par jour et par prénom. Tant que le script n'est pas configuré, la page fonctionne en mode local : les inscriptions restent sur le téléphone.
+Les inscriptions sont gardées dans l'onglet « Planning » d'un Google Sheet, une ligne par inscription (date, créneau, prénom, date d'inscription). L'app les lit et les modifie via le même Apps Script que les articles, [`scripts/docs-proxy.gs`](scripts/docs-proxy.gs), qui vérifie les règles : créneau existant, dans les 31 jours, pas déjà terminé, pas deux fois le même shift pour un même pseudo. Tant que le script n'est pas configuré, la page fonctionne en mode local : les inscriptions restent sur le téléphone.
 
 ### Installation, une seule fois (depuis le compte de la coopérative)
 

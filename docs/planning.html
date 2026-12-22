@@ -24,7 +24,7 @@
 
     <!-- Prénom : demandé une fois, il sert à s'inscrire (en attendant la connexion par email) -->
     <form id="who" class="planning-who" hidden>
-      <label for="who-name">Ton prénom, pour t'inscrire aux permanences</label>
+      <label for="who-name">Entre ton pseudo</label>
       <div class="planning-who-row">
         <input id="who-name" type="text" autocomplete="given-name" maxlength="40" required>
         <button type="submit">Valider</button>
@@ -52,7 +52,7 @@
   <script src="./auth.js"></script>
   <script>
     (async () => {
-      // Trois permanences par jour, tous les jours. Une inscription par jour et par personne.
+      // Trois shifts par jour, tous les jours. On peut s'inscrire à plusieurs shifts le même jour.
       const SHIFTS = [
         { id: '11', start: '11:00', end: '14:00', label: '11h – 14h' },
         { id: '14', start: '14:00', end: '17:00', label: '14h – 17h' },
@@ -63,7 +63,7 @@
       // ---------- Stockage des inscriptions ----------
       // Registre partagé : l'onglet « Planning » d'un Google Sheet, lu et modifié par l'Apps Script
       // scripts/docs-proxy.gs (adresse chiffrée dans config.js, clé docsUrl).
-      // Le script vérifie les règles (créneau existant, 31 jours, un créneau par jour) et renvoie la liste à jour.
+      // Le script vérifie les règles (créneau existant, 31 jours, pas deux fois le même shift) et renvoie la liste à jour.
       // Sans script configuré, mode local : inscriptions gardées sur ce téléphone seulement.
       const CACHE_KEY = 'coop.planning';
       const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -96,7 +96,7 @@
         save: saveCache,
         async load() {},
         async signup(date, shift, who) {
-          if (list.some(x => x.date === date && same(x.name, who))) throw new Error('tu as déjà un créneau ce jour-là');
+          if (list.some(x => x.date === date && x.shift === shift && same(x.name, who))) throw new Error('tu es déjà inscrit·e sur ce shift');
           list = [...list, { date, shift, name: who }]; this.save();
         },
         async cancel(date, shift, who) { list = list.filter(x => !(x.date === date && x.shift === shift && same(x.name, who))); this.save(); },
@@ -169,9 +169,8 @@
 
         // Créneaux du jour
         $('day-title').textContent = longDate(selected).replace(/^./, c => c.toUpperCase());
-        const booked = name && mineOn(selected);
         $('slots').innerHTML = SHIFTS.map(s => {
-          const mine = booked && booked.shift === s.id;
+          const mine = !!name && list.some(x => x.date === selected && x.shift === s.id && same(x.name, name));
           const past = isPast(selected, s);
           const others = list.filter(x => x.date === selected && x.shift === s.id && !same(x.name, name)).map(x => esc(x.name));
           const who = [mine && esc(name), ...others].filter(Boolean);
@@ -243,7 +242,7 @@
         const t = e.target.closest('[data-day], [data-signup], [data-cancel], [data-add-drop], [data-close-form], [data-del-time], #change-name');
         if (!t) return;
         if (t.dataset.addDrop) {
-          if (!name) { notice('Indique d\'abord ton prénom, en haut de la page.'); $('who-name').focus(); return; }
+          if (!name) { notice('Entre d\'abord ton pseudo, en haut de la page.'); $('who-name').focus(); return; }
           formFor = t.dataset.addDrop; openSwipe = ''; notice(''); render();
           document.querySelector(`[data-drop-form="${formFor}"] input[name="label"]`).focus();
           return;
@@ -265,12 +264,11 @@
           return;
         }
         if (t.dataset.day) { e.preventDefault(); selected = clamp(t.dataset.day); notice(''); render(); return; }
-        if (!name) { notice('Indique d\'abord ton prénom, en haut de la page.'); $('who-name').focus(); return; }
+        if (!name) { notice('Entre d\'abord ton pseudo, en haut de la page.'); $('who-name').focus(); return; }
         if (busy) return;
         if (t.dataset.signup) {
-          const other = list.find(x => x.date === selected && same(x.name, name));
-          if (other) {
-            notice(`Tu es déjà inscrit·e de ${SHIFTS.find(s => s.id === other.shift).label} ce jour-là : annule d'abord ce créneau.`);
+          if (list.some(x => x.date === selected && x.shift === t.dataset.signup && same(x.name, name))) {
+            notice('Tu es déjà inscrit·e sur ce shift.');
             return;
           }
         }
