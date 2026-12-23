@@ -166,7 +166,7 @@
           return;
         }
         const now = new Date();
-        const ROLE_ICONS = { Cuisine: '🍳', Bar: '🍹', Merch: '👕', Accueil: '👋', SO: '🛡️', Intervention: '🎤', Audiovisuel: '🎬', Comm: '📣' };
+        const ROLE_ICONS = { Cuisine: '🍕', Bar: '🍺', Merch: '📚', Accueil: '👋', SO: '🛡️', Intervention: '🎤', Audiovisuel: '🎬', Comm: '📣' };
         const mine = (events || []).filter(e => new Date(e.end) > now && (e.team || []).some(n => same(n, name))).slice(0, 3);
         if (!mine.length) {
           evBox.innerHTML = '<p class="small muted">Aucun évènement prévu. <a href="./evenements">Voir les évènements →</a></p>';

@@ -68,7 +68,7 @@
       }
 
       // Rôles proposés à la participation (mêmes noms que ROLES dans l'Apps Script).
-      const ROLES = [['Cuisine', '🍳'], ['Bar', '🍹'], ['Merch', '👕'], ['Accueil', '👋'], ['SO', '🛡️'], ['Intervention', '🎤'], ['Audiovisuel', '🎬'], ['Comm', '📣']];
+      const ROLES = [['Cuisine', '🍕'], ['Bar', '🍺'], ['Merch', '📚'], ['Accueil', '👋'], ['SO', '🛡️'], ['Intervention', '🎤'], ['Audiovisuel', '🎬'], ['Comm', '📣']];
       const roleIcon = r => (ROLES.find(x => x[0] === r) || [])[1] || '';
       let picking = '';   // évènement dont le choix du rôle est ouvert
 
@@ -94,7 +94,7 @@
         const label = p => `${esc(p.name)}${p.role ? ` <em class="event-role">${roleIcon(p.role)} ${esc(p.role)}</em>` : ''}${hoursOf(p) ? ` <em class="event-hours">${hoursOf(p)}</em>` : ''}`;
         return { people, me, label };
       }
-      // Équipe regroupée par rôle, une ligne par rôle (ceux sans rôle à la fin) : « 🍹 Bar : Ben, ClaraZ (18h–1h) ».
+      // Équipe regroupée par rôle, une ligne par rôle (ceux sans rôle à la fin) : « 🍺 Bar : Ben, ClaraZ (18h–1h) ».
       function teamByRole(people) {
         if (!people.length) return '<small class="event-team">Équipe : personne pour l\'instant</small>';
         const groups = [...ROLES.map(([r]) => r), ''].map(r => [r, people.filter(p => (p.role || '') === r)]).filter(([, l]) => l.length);
