@@ -83,7 +83,7 @@
         if (out[out.length - 1] !== hhmm(end)) out.push(hhmm(end));
         return out;
       }
-      const hmText = t => t.replace(':', 'h').replace(/h00$/, 'h');           // 19:30 → 19h30, 20:00 → 20h
+      const hmText = t => t.replace(/^0(\d)/, '$1').replace(':', 'h').replace(/h00$/, 'h');           // 19:30 → 19h30, 20:00 → 20h
       const hoursOf = p => (p.from && p.to ? `(${hmText(p.from)}–${hmText(p.to)})` : '');   // horaires de présence, s'ils sont renseignés
 
       // Équipe d'un évènement : [{ name, role }], mon pseudo en premier. Ancien script : noms seuls, sans rôle.
@@ -93,6 +93,12 @@
         const people = [me, ...list.filter(p => p !== me)].filter(Boolean);
         const label = p => `${esc(p.name)}${p.role ? ` <em class="event-role">${roleIcon(p.role)} ${esc(p.role)}</em>` : ''}${hoursOf(p) ? ` <em class="event-hours">${hoursOf(p)}</em>` : ''}`;
         return { people, me, label };
+      }
+      // Équipe regroupée par rôle, une ligne par rôle (ceux sans rôle à la fin) : « 🍹 Bar : Ben, ClaraZ (18h–1h) ».
+      function teamByRole(people) {
+        if (!people.length) return '<small class="event-team">Équipe : personne pour l\'instant</small>';
+        const groups = [...ROLES.map(([r]) => r), ''].map(r => [r, people.filter(p => (p.role || '') === r)]).filter(([, l]) => l.length);
+        return `<small class="event-team">Équipe :</small>${groups.map(([r, l]) => `<small class="event-team event-team-role">${r ? `${roleIcon(r)} ${esc(r)}` : 'Sans rôle'} : <strong>${l.map(p => `${esc(p.name)}${hoursOf(p) ? ` <em class="event-hours">${hoursOf(p)}</em>` : ''}`).join(', ')}</strong></small>`).join('')}`;
       }
       function actionHtml(e, me) {
         if (!e.key) return '';
@@ -127,8 +133,6 @@
         const when = e.allDay ? 'Toute la journée' : `${hm(s)} – ${hm(en)}`;
         const { people, me, label } = teamOf(e);
         const mine = !!me;
-        // Équipe regroupée par rôle (ceux sans rôle à la fin).
-        const groups = [...ROLES.map(([r]) => r), ''].map(r => [r, people.filter(p => (p.role || '') === r)]).filter(([, l]) => l.length);
         $('detail').innerHTML = `
           <p class="event-back"><a href="./evenements" id="detail-back">← Évènements</a></p>
           <div class="event-hero${mine ? ' is-mine' : ''}">
@@ -141,7 +145,7 @@
           <div class="event-card${mine ? ' is-mine' : ''}">
             <div class="event-main">
               <b>${people.length ? `${people.length} participant·e${people.length > 1 ? 's' : ''}` : 'Personne pour l\'instant'}</b>
-              ${groups.map(([r, l]) => `<small class="event-team">${r ? `${roleIcon(r)} ${esc(r)}` : 'Sans rôle'} : <strong>${l.map(p => `${esc(p.name)}${hoursOf(p) ? ` <em class="event-hours">${hoursOf(p)}</em>` : ''}`).join(', ')}</strong></small>`).join('')}
+              ${people.length ? teamByRole(people).replace(/^<small class="event-team">Équipe :<\/small>/, '') : ''}
               ${myRoleHtml(e, me)}
             </div>
             ${actionHtml(e, me)}
@@ -178,10 +182,10 @@
             const mine = !!me, team = people;
             return `<div class="event-card${mine ? ' is-mine' : ''}" data-open="${esc(e.key || '')}">
               <div class="event-main">
-                <b>${esc(e.title || 'Sans titre')}${team.length ? '<i class="planning-check" role="img" aria-label="Équipe formée">✓</i>' : ''}</b>
+                <b>${esc(e.title || 'Sans titre')}</b>
                 <span>${when}</span>
                 ${e.location ? `<small>📍 ${esc(e.location)}</small>` : ''}
-                <small class="event-team">Équipe : ${people.length ? `<strong>${people.map(label).join(', ')}</strong>` : 'personne pour l\'instant'}</small>
+                ${teamByRole(people)}
                 ${myRoleHtml(e, me)}
               </div>
               ${actionHtml(e, me)}
