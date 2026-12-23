@@ -680,3 +680,5 @@ nav.commission-articles b { font-size: var(--fs-item); }
   background: #000; color: var(--fg); font: 400 13px/1.2 var(--font-text, inherit); letter-spacing: 0; text-align: center; }
 #content .event-role-btn.is-current { background: #fff; color: #000; }
 #content .event-role-btn:active { background: #fff; color: #000; }
+/* Accueil : rôle sur mes prochains évènements */
+.home-event-role strong { color: var(--fg); font-weight: 400; }

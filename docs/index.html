@@ -158,6 +158,7 @@
           return;
         }
         const now = new Date();
+        const ROLE_ICONS = { Cuisine: '🍳', Bar: '🍹', Merch: '👕', Accueil: '👋', SO: '🛡️', Intervention: '🎤', Audiovisuel: '🎬', Comm: '📣' };
         const mine = (events || []).filter(e => new Date(e.end) > now && (e.team || []).some(n => same(n, name))).slice(0, 3);
         if (!mine.length) {
           evBox.innerHTML = '<p class="small muted">Aucun évènement prévu. <a href="./evenements">Voir les évènements →</a></p>';
@@ -166,9 +167,13 @@
         evBox.innerHTML = mine.map(e => {
           const s = new Date(e.start), en = new Date(e.end);
           const d = s.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
-          return `<a class="event-card home-shift" href="./evenements">
+          // Mon rôle sur cet évènement (choisi sur la page Évènements).
+          const me = (e.teamRoles || []).find(p => same(p.name, name));
+          const role = me && me.role ? `${ROLE_ICONS[me.role] || ''} ${esc(me.role)}` : 'à choisir';
+          return `<a class="event-card home-shift" href="./evenements#e=${encodeURIComponent(e.key || '')}">
             <b>${esc(e.title || 'Sans titre')}</b><span>${d} · ${e.allDay ? 'toute la journée' : `${hm(s)} – ${hm(en)}`}</span>
             ${e.location ? `<small>📍 ${esc(e.location)}</small>` : ''}
+            <small class="home-event-role">Ton rôle : <strong>${role}</strong></small>
           </a>`;
         }).join('');
       }
