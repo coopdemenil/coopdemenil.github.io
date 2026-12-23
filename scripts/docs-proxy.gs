@@ -20,6 +20,7 @@ const PLANNING_SHEET_ID = 'COLLER_ICI_L_IDENTIFIANT_DU_SHEET_PLANNING';
 const PLANNING_TAB = 'Planning';
 const DELIVERIES_TAB = 'Livraisons';
 const PARTICIPANTS_TAB = 'Participants';
+const DELIVERY_SIGNUPS_TAB = 'Inscriptions livraisons';
 // Rôles possibles pour participer à un évènement (mêmes noms que dans evenements.html).
 const ROLES = ['Cuisine', 'Bar', 'Merch', 'Accueil', 'SO', 'Intervention', 'Audiovisuel', 'Comm'];
 
@@ -45,6 +46,7 @@ function doGet(e) {
     if (p.action === 'planning') return json(planning());
     if (p.action === 'signup' || p.action === 'cancel') { change(p); return json(planning()); }
     if (p.action === 'delivery' || p.action === 'undelivery') { changeDelivery(p); return json(planning()); }
+    if (p.action === 'dsignup' || p.action === 'dcancel') { changeDeliverySignup(p); return json(planning()); }
     if (p.action === 'events') return json({ events: listEvents() });
     if (p.action === 'join' || p.action === 'leave') { changeParticipation(p); return json({ events: listEvents() }); }
     return json({ error: 'demande inconnue' });
@@ -97,7 +99,7 @@ function tab(title, header, textCols) {
   return sh;
 }
 
-function planning() { return { signups: listSignups(), deliveries: listDeliveries() }; }
+function planning() { return { signups: listSignups(), deliveries: listDeliveries(), deliverySignups: listDeliverySignups() }; }
 
 const today = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
 const lastDay = () => Utilities.formatDate(new Date(Date.now() + DAYS_AHEAD * 864e5), TZ, 'yyyy-MM-dd');
@@ -194,6 +196,58 @@ function changeDelivery(p) {
     } else {
       const match = deliveryRows().filter(r => r.date === date && r.shift === shift && r.time === time && r.label === label);
       if (match.length) deliveriesSheet().deleteRow(match[match.length - 1].row);   // une seule ligne, même en double
+      if (match.length === 1) {   // dernière livraison de ce nom à cette heure : ses inscrit·es partent avec elle
+        deliverySignupRows().filter(r => r.date === date && r.shift === shift && r.time === time && r.label === label)
+          .reverse().forEach(r => deliverySignupsSheet().deleteRow(r.row));
+      }
+    }
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ---------- Inscriptions aux livraisons et récup pain ----------
+// Chaque livraison est un créneau où l'on peut s'inscrire, comme un shift.
+// Onglet « Inscriptions livraisons » : date | créneau | heure | livraison | pseudo | inscrit le.
+
+function deliverySignupsSheet() {
+  return tab(DELIVERY_SIGNUPS_TAB, ['date', 'créneau', 'heure', 'livraison', 'pseudo', 'inscrit le'], 'A:C');
+}
+
+function deliverySignupRows() {
+  const sh = deliverySignupsSheet();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, 5).getValues().map((r, i) => ({
+    row: i + 2, date: asDate(r[0]), shift: String(r[1]).trim(), time: asTime(r[2]), label: String(r[3]).trim(), name: String(r[4]).trim(),
+  }));
+}
+
+function listDeliverySignups() {
+  const from = today(), to = lastDay();
+  return deliverySignupRows()
+    .filter(r => r.date >= from && r.date <= to && r.name)
+    .map(r => ({ date: r.date, shift: r.shift, time: r.time, label: r.label, name: r.name }));
+}
+
+function changeDeliverySignup(p) {
+  const date = String(p.date || ''), shift = String(p.shift || '');
+  const time = String(p.time || ''), label = String(p.label || '').trim(), name = String(p.name || '').trim();
+  checkSlot(date, shift);
+  if (!name || name.length > 40) throw new Error('pseudo manquant ou trop long');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const mine = deliverySignupRows().filter(r => r.date === date && r.shift === shift && r.time === time && r.label === label && same(r.name, name));
+    if (p.action === 'dsignup') {
+      if (!deliveryRows().some(r => r.date === date && r.shift === shift && r.time === time && r.label === label)) throw new Error('livraison introuvable');
+      const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
+      if (date === today() && now.slice(11) > time) throw new Error('cette livraison est passée');
+      if (mine.length) throw new Error('tu es déjà inscrit·e sur cette livraison');
+      deliverySignupsSheet().appendRow([date, shift, time, label, name, now]);
+    } else {
+      mine.reverse().forEach(r => deliverySignupsSheet().deleteRow(r.row));
     }
   } finally {
     lock.releaseLock();
@@ -218,7 +272,7 @@ function listEvents() {
   const team = {}, roles = {};
   participantRows().forEach(r => {
     (team[r.key] = team[r.key] || []).push(r.name);
-    (roles[r.key] = roles[r.key] || []).push({ name: r.name, role: r.role });
+    (roles[r.key] = roles[r.key] || []).push({ name: r.name, role: r.role, from: r.from, to: r.to });
   });
   return calendarEvents().map(e => ({
     key: eventKey(e),
@@ -251,20 +305,38 @@ function plainText(html) {
 
 // ---------- Participants aux évènements ----------
 // Onglet « Participants » : une ligne par personne et par évènement.
-// Colonnes : clé | évènement | date | pseudo | inscrit le | rôle.
+// Colonnes : clé | évènement | date | pseudo | inscrit le | rôle | de | à (horaires de présence, HH:mm).
 
 function participantsSheet() {
-  const sh = tab(PARTICIPANTS_TAB, ['clé', 'évènement', 'date', 'pseudo', 'inscrit le', 'rôle'], 'A:C');
-  if (!sh.getRange(1, 6).getValue()) sh.getRange(1, 6).setValue('rôle');   // onglet créé avant l'ajout des rôles
+  const sh = tab(PARTICIPANTS_TAB, ['clé', 'évènement', 'date', 'pseudo', 'inscrit le', 'rôle', 'de', 'à'], 'A:C');
+  // Onglet créé avant l'ajout des rôles ou des horaires : complète l'en-tête.
+  ['rôle', 'de', 'à'].forEach((h, i) => { if (!sh.getRange(1, 6 + i).getValue()) sh.getRange(1, 6 + i).setValue(h); });
+  sh.getRange('G:H').setNumberFormat('@');   // horaires gardés en texte (sinon le Sheet les convertit)
   return sh;
 }
+
+// Horaires de présence possibles : du début à la fin de l'évènement, par tranches de 30 minutes
+// (journée entière : de 8h à 23h). Mêmes règles que presenceTimes() dans evenements.html.
+function presenceTimes(event) {
+  let start = event.getStartTime(), end = event.getEndTime();
+  if (event.isAllDayEvent()) {   // l'évènement commence à minuit : présence de 8h à 23h
+    start = new Date(start.getTime() + 8 * 3600e3); end = new Date(start.getTime() + 15 * 3600e3);
+  }
+  const out = [];
+  for (let t = start.getTime(); t <= end.getTime(); t += 30 * 60000) out.push(Utilities.formatDate(new Date(t), TZ, 'HH:mm'));
+  const last = Utilities.formatDate(end, TZ, 'HH:mm');
+  if (out[out.length - 1] !== last) out.push(last);
+  return out;
+}
+
 
 function participantRows() {
   const sh = participantsSheet();
   const n = sh.getLastRow() - 1;
   if (n < 1) return [];
-  return sh.getRange(2, 1, n, 6).getValues().map((r, i) => ({
+  return sh.getRange(2, 1, n, 8).getValues().map((r, i) => ({
     row: i + 2, key: String(r[0]).trim(), name: String(r[3]).trim(), role: String(r[5] || '').trim(),
+    from: r[6] ? asTime(r[6]) : '', to: r[7] ? asTime(r[7]) : '',
   })).filter(r => r.key && r.name);
 }
 
@@ -275,6 +347,12 @@ function changeParticipation(p) {
   if (p.action === 'join' && ROLES.indexOf(role) < 0) throw new Error('rôle inconnu');
   const event = calendarEvents().find(e => eventKey(e) === key);
   if (!event) throw new Error('évènement introuvable');
+  // Horaires de présence (facultatifs) : dans la plage de l'évènement, « de » avant « à ».
+  let from = String(p.from || ''), to = String(p.to || '');
+  if (p.action === 'join' && (from || to)) {
+    const times = presenceTimes(event), i = times.indexOf(from), j = times.indexOf(to, i + 1);
+    if (i < 0 || j < 0) throw new Error('horaires hors de l\'évènement');
+  } else { from = ''; to = ''; }
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -282,11 +360,11 @@ function changeParticipation(p) {
     const mine = participantRows().filter(r => r.key === key && same(r.name, name));
     if (p.action === 'join') {
       if (mine.length) {
-        participantsSheet().getRange(mine[0].row, 6).setValue(role);   // déjà inscrit·e : change de rôle
+        participantsSheet().getRange(mine[0].row, 6, 1, 3).setValues([[role, from, to]]);   // déjà inscrit·e : change rôle et horaires
       } else {
         const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
         const date = Utilities.formatDate(event.getStartTime(), TZ, 'yyyy-MM-dd');
-        participantsSheet().appendRow([key, event.getTitle(), date, name, now, role]);
+        participantsSheet().appendRow([key, event.getTitle(), date, name, now, role, from, to]);
       }
     } else {
       mine.reverse().forEach(r => participantsSheet().deleteRow(r.row));

@@ -82,8 +82,9 @@
       const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
       let list = [];          // inscriptions : { date, shift, name }
       let deliveries = [];    // livraisons : { date, shift, time, label }
+      let dsignups = [];      // inscrit·es aux livraisons et récup pain : { date, shift, time, label, name }
       let apiUrl = '';
-      const saveCache = () => { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ signups: list, deliveries })); } catch (_) {} };
+      const saveCache = () => { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ signups: list, deliveries, deliverySignups: dsignups })); } catch (_) {} };
       const store = {
         async call(params) {
           const r = await fetch(`${apiUrl}?${new URLSearchParams(params)}`, { cache: 'no-store' });
@@ -92,10 +93,11 @@
           // L'ancienne version du script ne connaît que ?doc= : elle répond ce message.
           if (res.error === 'identifiant de document invalide') throw new Error('l\'adresse du script dans config.js pointe vers une ancienne version (sans planning)');
           // Script pas encore mis à jour pour les livraisons : il ne connaît pas ces actions.
-          if (res.error === 'demande inconnue' && /delivery/.test(params.action)) throw new Error('le script Apps Script doit être mis à jour pour les livraisons (voir le README)');
+          if (res.error === 'demande inconnue' && /delivery|^d/.test(params.action)) throw new Error('le script Apps Script doit être mis à jour pour les livraisons (voir le README)');
           if (res.error) throw new Error(res.error);
           list = res.signups;
           deliveries = res.deliveries || [];
+          dsignups = res.deliverySignups || [];
           saveCache();
         },
         load() { return this.call({ action: 'planning' }); },
@@ -103,6 +105,8 @@
         cancel(date, shift, who) { return this.call({ action: 'cancel', date, shift, name: who }); },
         addDelivery(date, shift, time, label, who) { return this.call({ action: 'delivery', date, shift, time, label, name: who }); },
         removeDelivery(date, shift, time, label) { return this.call({ action: 'undelivery', date, shift, time, label }); },
+        dropSignup(date, shift, time, label, who) { return this.call({ action: 'dsignup', date, shift, time, label, name: who }); },
+        dropCancel(date, shift, time, label, who) { return this.call({ action: 'dcancel', date, shift, time, label, name: who }); },
       };
       // Mode local (aucun script) : mêmes règles, appliquées dans le navigateur.
       const localStore = {
@@ -118,12 +122,16 @@
           const i = deliveries.findIndex(x => x.date === date && x.shift === shift && x.time === time && x.label === label);
           if (i >= 0) { deliveries = deliveries.filter((_, j) => j !== i); this.save(); }
         },
+        async dropSignup(date, shift, time, label, who) { dsignups = [...dsignups, { date, shift, time, label, name: who }]; this.save(); },
+        async dropCancel(date, shift, time, label, who) {
+          dsignups = dsignups.filter(x => !(x.date === date && x.shift === shift && x.time === time && x.label === label && same(x.name, who))); this.save();
+        },
       };
       let api = localStore;
       try {
         const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
         if (Array.isArray(cached)) list = cached;               // ancien format : inscriptions seules
-        else if (cached) { list = cached.signups || []; deliveries = cached.deliveries || []; }
+        else if (cached) { list = cached.signups || []; deliveries = cached.deliveries || []; dsignups = cached.deliverySignups || []; }
       } catch (_) {}
       // Heures proposées pour une livraison : toutes les 10 minutes, de dropFrom (ou début du shift) à la fin du shift.
       const dropFrom = s => s.dropFrom || s.start;
@@ -207,8 +215,22 @@
           else action = `<button type="button" class="planning-btn" data-signup="${s.id}">M'inscrire</button>`;
           const drops = deliveries.filter(x => x.date === selected && x.shift === s.id)
             .sort((a, b) => a.time.localeCompare(b.time))
-            .map(x => `<li>${dropIcon(x)} ${hh(x.time)} · ${esc(x.label)}${past || !name ? '' : `<button type="button" class="planning-drop-del"
-                data-del-time="${x.time}" data-del-label="${esc(x.label)}" data-del-shift="${s.id}" aria-label="Retirer ${isBread(x) ? 'la récup pain' : `la livraison ${esc(x.label)}`}">×</button>`}</li>`).join('');
+            .map(x => {
+              // Chaque livraison / récup pain est un créneau : inscrit·es + bouton M'inscrire / Annuler.
+              const people = dsignups.filter(y => y.date === x.date && y.shift === x.shift && y.time === x.time && y.label === x.label);
+              const meIn = !!name && people.some(y => same(y.name, name));
+              const names = [meIn && esc(name), ...people.filter(y => !name || !same(y.name, name)).map(y => esc(y.name))].filter(Boolean);
+              const over = new Date(`${x.date}T${x.time}`) < new Date();
+              const data = `data-d-shift="${s.id}" data-d-time="${x.time}" data-d-label="${esc(x.label)}"`;
+              const btn = over || !name ? ''
+                : meIn ? `<button type="button" class="planning-drop-btn soft" data-dcancel ${data}>Annuler</button>`
+                : `<button type="button" class="planning-drop-btn" data-dsign ${data}>M'inscrire</button>`;
+              return `<li class="${meIn ? 'is-mine' : names.length ? 'is-filled' : 'is-empty'}">
+                <span class="planning-drop-what">${dropIcon(x)} ${hh(x.time)} · ${esc(x.label)}${names.length ? '<i class="planning-check" role="img" aria-label="Pourvu">✓</i>' : ''}
+                  <small>${names.length ? `<strong>${names.join(', ')}</strong>` : 'Personne pour l\'instant'}</small></span>
+                ${btn}${past || !name ? '' : `<button type="button" class="planning-drop-del"
+                data-del-time="${x.time}" data-del-label="${esc(x.label)}" data-del-shift="${s.id}" aria-label="Retirer ${isBread(x) ? 'la récup pain' : `la livraison ${esc(x.label)}`}">×</button>`}</li>`;
+            }).join('');
           // Trois états : vide (gris), pris par d'autres (vert sombre + coche), pris par toi (vert vif + coche).
           const slot = `<div class="planning-slot${mine ? ' is-mine' : ''}${past ? ' is-past' : ''}${who.length ? ' is-filled' : ' is-empty'}" data-slot="${s.id}">
             <div><b>${s.label}${who.length ? '<i class="planning-check" role="img" aria-label="Shift pourvu">✓</i>' : ''}</b>
@@ -245,8 +267,14 @@
         // Mes prochains shifts
         const upcoming = name ? list.filter(x => same(x.name, name) && !isPast(x.date, SHIFTS.find(s => s.id === x.shift)))
           .sort((a, b) => (a.date + a.shift).localeCompare(b.date + b.shift)) : [];
-        $('mine').innerHTML = upcoming.length ? upcoming.map(x => {
+        const myDrops = name ? dsignups.filter(x => same(x.name, name) && new Date(`${x.date}T${x.time}`) > new Date()) : [];
+        const mineAll = [...upcoming.map(x => ({ ...x, at: x.date + SHIFTS.find(s => s.id === x.shift).start })),
+          ...myDrops.map(x => ({ ...x, drop: true, at: x.date + x.time }))].sort((a, b) => a.at.localeCompare(b.at));
+        $('mine').innerHTML = mineAll.length ? mineAll.map(x => {
           const s = SHIFTS.find(y => y.id === x.shift);
+          if (x.drop) return `<div class="planning-mine-row">
+            <a href="#" data-day="${x.date}"><b>${longDate(x.date).replace(/^./, c => c.toUpperCase())}</b><span>${dropIcon(x)} ${hh(x.time)} · ${esc(x.label)}</span></a>
+          </div>`;
           return `<div class="planning-mine-row">
             <a href="#" data-day="${x.date}"><b>${longDate(x.date).replace(/^./, c => c.toUpperCase())}</b><span>${s.label}</span></a>
             <a class="small" href="${calendarUrl(x.date, s)}" target="_blank" rel="noopener">+ Agenda</a>
@@ -304,8 +332,21 @@
         if (swiped) { swiped = false; e.preventDefault(); return; }   // fin d'un glissement : pas un clic
         // Toucher ailleurs referme le créneau glissé.
         if (openSwipe && !e.target.closest('.planning-swipe.is-open')) { openSwipe = ''; render(); }
-        const t = e.target.closest('[data-day], [data-signup], [data-cancel], [data-add-drop], [data-add-bread], [data-close-form], [data-del-time]');
+        const t = e.target.closest('[data-day], [data-signup], [data-cancel], [data-add-drop], [data-add-bread], [data-close-form], [data-del-time], [data-dsign], [data-dcancel]');
         if (!t) return;
+        // S'inscrire à une livraison / récup pain, ou s'en retirer.
+        if (t.hasAttribute('data-dsign') || t.hasAttribute('data-dcancel')) {
+          if (!name) { notice('Choisis d\'abord ton pseudo sur la page d\'accueil.'); return; }
+          if (busy) return;
+          const join = t.hasAttribute('data-dsign'), { dShift, dTime, dLabel } = t.dataset;
+          busy = true; t.disabled = true; t.textContent = join ? 'Inscription…' : 'Annulation…';
+          try {
+            await (join ? api.dropSignup : api.dropCancel).call(api, selected, dShift, dTime, dLabel, name);
+            notice(join ? `Inscription enregistrée : ${dLabel === BREAD || dLabel === 'Pain' ? 'récup pain' : dLabel} à ${hh(dTime)}.` : 'Inscription annulée.');
+          } catch (err) { notice(`Impossible d'enregistrer : ${err instanceof TypeError ? 'pas de connexion au planning partagé' : err.message}.`); }
+          busy = false; render();
+          return;
+        }
         if (t.dataset.addDrop) {
           if (!name) { notice('Choisis d\'abord ton pseudo sur la page d\'accueil.'); return; }
           formFor = t.dataset.addDrop; formKind = 'drop'; openSwipe = ''; notice(''); render();
