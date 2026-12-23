@@ -129,7 +129,7 @@
         }
         box.innerHTML = mine.map(x => {
           const drops = (data.deliveries || []).filter(d => d.date === x.date && d.shift === x.shift)
-            .sort((a, b) => a.time.localeCompare(b.time)).map(d => `🚚 ${hh(d.time)} · ${esc(d.label)}`);
+            .sort((a, b) => a.time.localeCompare(b.time)).map(d => `${d.label === 'Récup pain' || d.label === 'Pain' ? '🥖' : '🚚'} ${hh(d.time)} · ${esc(d.label)}`);
           return `<a class="event-card home-shift" href="./planning">
             <b>${dayTitle(x.date)}</b><span>${SHIFTS[x.shift][2]}</span>
             ${drops.map(t => `<small>${t}</small>`).join('')}
