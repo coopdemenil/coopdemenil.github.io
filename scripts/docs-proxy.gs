@@ -9,7 +9,7 @@
 // - ?action=undelivery&date=…&shift=14&time=15:30&label=…        → retire cette livraison
 // Toutes les actions du planning renvoient { signups, deliveries }.
 // - ?action=events                                    → évènements de l'agenda Google de la coopérative, 31 jours,
-//                                                        chacun avec son équipe (pseudos des participants)
+//                                                        chacun avec sa description et son équipe (pseudos des participants)
 // - ?action=join&event=<clé>&name=…  /  ?action=leave&event=<clé>&name=…   → participer / ne plus participer
 //
 // Installation et mise à jour (depuis le compte de la coopérative) : voir le README,
@@ -200,7 +200,7 @@ function changeDelivery(p) {
 
 // ---------- Évènements ----------
 // Agenda principal du compte qui exécute le script (celui de la coopérative), d'aujourd'hui aux 30 jours suivants.
-// Seuls le titre, les horaires et le lieu sont renvoyés : pas la description ni les invités.
+// Renvoie le titre, les horaires, le lieu et la description (en texte brut) ; jamais les invités.
 
 // Clé d'un évènement : identifiant Google + heure de début (les occurrences d'un évènement récurrent
 // partagent le même identifiant).
@@ -222,8 +222,25 @@ function listEvents() {
     end: e.getEndTime().toISOString(),
     allDay: e.isAllDayEvent(),
     location: e.getLocation() || '',
+    description: plainText(e.getDescription()),
     team: team[eventKey(e)] || [],
   }));
+}
+
+// Description Google Agenda → texte brut (l'agenda la stocke en HTML) : retours à la ligne gardés,
+// balises retirées, entités courantes décodées, 4000 caractères au plus. L'app l'affiche échappée.
+function plainText(html) {
+  if (!html) return '';
+  return String(html)
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gi, (m, url, txt) => (txt.replace(/<[^>]+>/g, '') === url ? url : `${txt} (${url})`))
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h\d)>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '• ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, 4000);
 }
 
 // ---------- Participants aux évènements ----------

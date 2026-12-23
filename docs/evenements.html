@@ -27,6 +27,9 @@
 
     <p id="notice" class="planning-notice small" aria-live="polite"></p>
     <div id="list" class="events-list"></div>
+
+    <!-- Fiche d'un évènement (adresse #e=<clé>) : détails venus de Google Agenda -->
+    <section id="detail" class="event-detail" hidden></section>
   </main>
 
 
@@ -53,8 +56,55 @@
       let apiUrl = '';
       let busy = false;
 
+      // Fiche ouverte : clé de l'évènement dans l'adresse (#e=…), pour que le bouton retour fonctionne.
+      const openKey = () => (location.hash.startsWith('#e=') ? decodeURIComponent(location.hash.slice(3)) : '');
+      let fromList = false;   // la fiche a été ouverte depuis la liste (sinon : lien partagé)
+      const linkify = t => esc(t).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+      function calendarUrl(e) {
+        const stamp = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+        const q = new URLSearchParams({ action: 'TEMPLATE', text: e.title || 'Évènement · La Coop', dates: `${stamp(new Date(e.start))}/${stamp(new Date(e.end))}`,
+          location: e.location || '', details: 'La Coopérative de Ménilmontant' });
+        return `https://calendar.google.com/calendar/render?${q}`;
+      }
+
+      function renderDetail(e) {
+        const s = new Date(e.start), en = new Date(e.end);
+        const when = e.allDay ? 'Toute la journée' : `${hm(s)} – ${hm(en)}`;
+        const team = e.team || [];
+        const mine = !!name && team.some(n => same(n, name));
+        const names = [mine && name, ...team.filter(n => !name || !same(n, name))].filter(Boolean).map(esc);
+        const action = !e.key ? '' : mine
+          ? `<button type="button" class="planning-btn soft" data-leave="${esc(e.key)}">Ne plus participer</button>`
+          : `<button type="button" class="planning-btn" data-join="${esc(e.key)}">Participer</button>`;
+        $('detail').innerHTML = `
+          <p class="event-back"><a href="./evenements" id="detail-back">← Évènements</a></p>
+          <div class="event-hero${mine ? ' is-mine' : ''}">
+            <small>${dayTitle(s)} · ${when}</small>
+            <h3>${esc(e.title || 'Sans titre')}</h3>
+            ${e.location ? `<a class="event-place" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.location)}" target="_blank" rel="noopener">📍 ${esc(e.location)}</a>` : ''}
+          </div>
+          ${e.description ? `<div class="event-description">${linkify(e.description)}</div>` : ''}
+          <h4 class="planning-day-title">Équipe</h4>
+          <div class="event-card${mine ? ' is-mine' : ''}">
+            <div class="event-main">
+              <b>${team.length ? `${team.length} participant·e${team.length > 1 ? 's' : ''}` : 'Personne pour l\'instant'}</b>
+              ${names.length ? `<small class="event-team"><strong>${names.join(', ')}</strong></small>` : ''}
+            </div>
+            ${action}
+          </div>
+          <p class="event-cal"><a href="${calendarUrl(e)}" target="_blank" rel="noopener">📅 Ajouter à mon agenda</a></p>`;
+      }
+
       function render() {
         $('me').hidden = !!name;
+        // Fiche d'un évènement ou liste
+        const key = openKey();
+        const current = key && events.find(e => e.key === key);
+        $('detail').hidden = !current;
+        $('list').hidden = !!current;
+        document.querySelector('#content > .home-section').hidden = !!current;
+        if (current) { renderDetail(current); return; }
+        if (key && events.length) $('notice').textContent = 'Cet évènement n\'est plus dans l\'agenda des 31 prochains jours.';
         if (!events.length) { $('list').innerHTML = '<p class="muted small">Aucun évènement prévu.</p>'; return; }
         // Regroupe par jour de début. Un évènement sur la journée entière s'affiche « Toute la journée ».
         const byDay = new Map();
@@ -76,7 +126,7 @@
             const action = !e.key ? '' : mine
               ? `<button type="button" class="planning-btn soft" data-leave="${esc(e.key)}">Ne plus participer</button>`
               : `<button type="button" class="planning-btn" data-join="${esc(e.key)}">Participer</button>`;
-            return `<div class="event-card${mine ? ' is-mine' : ''}">
+            return `<div class="event-card${mine ? ' is-mine' : ''}" data-open="${esc(e.key || '')}">
               <div class="event-main">
                 <b>${esc(e.title || 'Sans titre')}${team.length ? '<i class="planning-check" role="img" aria-label="Équipe formée">✓</i>' : ''}</b>
                 <span>${when}</span>
@@ -84,6 +134,7 @@
                 <small class="event-team">Équipe : ${names.length ? `<strong>${names.join(', ')}</strong>` : 'personne pour l\'instant'}</small>
               </div>
               ${action}
+              <span class="event-more" aria-hidden="true">→</span>
             </div>`;
           }).join('')}`).join('');
       }
@@ -99,8 +150,19 @@
         events = res.events; save();
       }
 
+      addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
       $('content').addEventListener('click', async e => {
+        // Retour à la liste : revient en arrière si la fiche a été ouverte depuis la liste.
+        if (e.target.id === 'detail-back') {
+          e.preventDefault();
+          if (fromList) history.back();
+          else { history.replaceState(null, '', location.pathname); render(); }
+          return;
+        }
         const t = e.target.closest('[data-join], [data-leave]');
+        // Toucher une carte (ailleurs que sur son bouton) ouvre sa fiche.
+        const card = !t && !e.target.closest('a') && e.target.closest('[data-open]');
+        if (card && card.dataset.open) { fromList = true; location.hash = 'e=' + encodeURIComponent(card.dataset.open); return; }
         if (!t) return;
         if (!name) { $('notice').textContent = 'Choisis d\'abord ton pseudo sur la page d\'accueil.'; return; }
         if (busy || !apiUrl) return;
