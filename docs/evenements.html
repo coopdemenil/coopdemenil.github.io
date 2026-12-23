@@ -72,12 +72,26 @@
       const roleIcon = r => (ROLES.find(x => x[0] === r) || [])[1] || '';
       let picking = '';   // évènement dont le choix du rôle est ouvert
 
+      // Horaires de présence proposés : du début à la fin de l'évènement, par tranches de 30 minutes
+      // (journée entière : de 8h à 23h). Mêmes règles que presenceTimes() dans l'Apps Script.
+      function presenceTimes(e) {
+        let start = new Date(e.start), end = new Date(e.end);
+        if (e.allDay) { start = new Date(start.getTime() + 8 * 3600e3); end = new Date(start.getTime() + 15 * 3600e3); }
+        const hhmm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        const out = [];
+        for (let t = start.getTime(); t <= end.getTime(); t += 30 * 60000) out.push(hhmm(new Date(t)));
+        if (out[out.length - 1] !== hhmm(end)) out.push(hhmm(end));
+        return out;
+      }
+      const hmText = t => t.replace(':', 'h').replace(/h00$/, 'h');           // 19:30 → 19h30, 20:00 → 20h
+      const hoursOf = p => (p.from && p.to ? `(${hmText(p.from)}–${hmText(p.to)})` : '');   // horaires de présence, s'ils sont renseignés
+
       // Équipe d'un évènement : [{ name, role }], mon pseudo en premier. Ancien script : noms seuls, sans rôle.
       function teamOf(e) {
         const list = e.teamRoles || (e.team || []).map(n => ({ name: n, role: '' }));
         const me = name ? list.find(p => same(p.name, name)) : null;
         const people = [me, ...list.filter(p => p !== me)].filter(Boolean);
-        const label = p => `${esc(p.name)}${p.role ? ` <em class="event-role">${roleIcon(p.role)} ${esc(p.role)}</em>` : ''}`;
+        const label = p => `${esc(p.name)}${p.role ? ` <em class="event-role">${roleIcon(p.role)} ${esc(p.role)}</em>` : ''}${hoursOf(p) ? ` <em class="event-hours">${hoursOf(p)}</em>` : ''}`;
         return { people, me, label };
       }
       function actionHtml(e, me) {
@@ -88,14 +102,25 @@
           : `<button type="button" class="planning-btn" data-pick="${esc(e.key)}">Participer</button>`;
       }
       // Choix du rôle : ouvert par « Participer », ou par « changer » quand on participe déjà.
+      // Rôle puis horaires de présence (De / À, par 30 minutes, dans la plage de l'évènement), puis Valider.
       function pickerHtml(e, me) {
         if (picking !== e.key) return '';
-        return `<div class="event-roles">
+        const times = presenceTimes(e);
+        const from = me && times.includes(me.from) ? me.from : times[0];
+        const to = me && times.includes(me.to) ? me.to : times[times.length - 1];
+        const opts = (sel, list) => list.map(t => `<option value="${t}"${t === sel ? ' selected' : ''}>${hmText(t)}</option>`).join('');
+        return `<div class="event-roles" data-picker="${esc(e.key)}">
           <p class="small muted">${me ? 'Change de rôle :' : 'Choisis ton rôle :'}</p>
-          <div class="event-role-list">${ROLES.map(([r, i]) => `<button type="button" class="event-role-btn${me && me.role === r ? ' is-current' : ''}" data-join="${esc(e.key)}" data-role="${r}">${i} ${r}</button>`).join('')}</div>
+          <div class="event-role-list">${ROLES.map(([r, i]) => `<button type="button" class="event-role-btn${me && me.role === r ? ' is-current' : ''}" data-role="${r}" aria-pressed="${!!(me && me.role === r)}">${i} ${r}</button>`).join('')}</div>
+          <p class="small muted">Tes horaires de présence (optionnel) :</p>
+          <div class="event-hours-row">
+            <label>De <select name="from">${opts(from, times.slice(0, -1))}</select></label>
+            <label>à <select name="to">${opts(to, times.slice(1))}</select></label>
+          </div>
+          <button type="button" class="planning-btn" data-join="${esc(e.key)}"${me && me.role ? '' : ' disabled'}>Valider</button>
         </div>`;
       }
-      const myRoleHtml = (e, me) => (me ? `<small class="event-myrole">Ton rôle : <strong>${me.role ? `${roleIcon(me.role)} ${esc(me.role)}` : 'à choisir'}</strong> · <a href="#" data-pick="${esc(e.key)}">changer</a></small>` : '');
+      const myRoleHtml = (e, me) => (me ? `<small class="event-myrole">Ton rôle : <strong>${me.role ? `${roleIcon(me.role)} ${esc(me.role)}` : 'à choisir'}</strong>${hoursOf(me) ? ` <strong>${hoursOf(me)}</strong>` : ''} · <a href="#" data-pick="${esc(e.key)}">changer</a></small>` : '');
 
       function renderDetail(e) {
         const s = new Date(e.start), en = new Date(e.end);
@@ -116,7 +141,7 @@
           <div class="event-card${mine ? ' is-mine' : ''}">
             <div class="event-main">
               <b>${people.length ? `${people.length} participant·e${people.length > 1 ? 's' : ''}` : 'Personne pour l\'instant'}</b>
-              ${groups.map(([r, l]) => `<small class="event-team">${r ? `${roleIcon(r)} ${esc(r)}` : 'Sans rôle'} : <strong>${l.map(p => esc(p.name)).join(', ')}</strong></small>`).join('')}
+              ${groups.map(([r, l]) => `<small class="event-team">${r ? `${roleIcon(r)} ${esc(r)}` : 'Sans rôle'} : <strong>${l.map(p => `${esc(p.name)}${hoursOf(p) ? ` <em class="event-hours">${hoursOf(p)}</em>` : ''}`).join(', ')}</strong></small>`).join('')}
               ${myRoleHtml(e, me)}
             </div>
             ${actionHtml(e, me)}
@@ -192,6 +217,13 @@
           if (!name) { $('notice').textContent = 'Choisis d\'abord ton pseudo sur la page d\'accueil.'; return; }
           picking = pick.dataset.pick || ''; $('notice').textContent = ''; render(); return;
         }
+        // Choix du rôle dans le panneau : sélectionne la pastille, sans enregistrer.
+        const roleBtn = e.target.closest('[data-picker] [data-role]');
+        if (roleBtn) {
+          roleBtn.parentElement.querySelectorAll('[data-role]').forEach(b => { b.classList.toggle('is-current', b === roleBtn); b.setAttribute('aria-pressed', b === roleBtn); });
+          roleBtn.closest('[data-picker]').querySelector('[data-join]').disabled = false;   // rôle choisi : Valider s'active
+          return;
+        }
         const t = e.target.closest('[data-join], [data-leave]');
         // Toucher une carte (ailleurs que sur ses boutons et liens) ouvre sa fiche.
         const card = !t && !e.target.closest('a') && e.target.closest('[data-open]');
@@ -199,13 +231,24 @@
         if (!t) return;
         if (!name) { $('notice').textContent = 'Choisis d\'abord ton pseudo sur la page d\'accueil.'; return; }
         if (busy || !apiUrl) return;
-        busy = true; t.disabled = true;
         const join = !!t.dataset.join;
+        let role = '', from = '', to = '';
+        if (join) {
+          const panel = t.closest('[data-picker]');
+          role = (panel.querySelector('[data-role].is-current') || {}).dataset?.role || '';
+          from = panel.querySelector('select[name="from"]').value; to = panel.querySelector('select[name="to"]').value;
+          if (!role) { $('notice').textContent = 'Choisis ton rôle.'; return; }
+          const times = presenceTimes(events.find(x => x.key === t.dataset.join));
+          if (times.indexOf(to, times.indexOf(from) + 1) < 0) {
+            $('notice').textContent = 'L\'heure de fin doit être après l\'heure de début.'; return;
+          }
+        }
+        busy = true; t.disabled = true;
         t.textContent = join ? 'Inscription…' : 'Annulation…';
         try {
-          await call(join ? { action: 'join', event: t.dataset.join, name, role: t.dataset.role } : { action: 'leave', event: t.dataset.leave, name });
+          await call(join ? { action: 'join', event: t.dataset.join, name, role, from, to } : { action: 'leave', event: t.dataset.leave, name });
           picking = '';
-          $('notice').textContent = join ? `Tu participes à cet évènement : ${t.dataset.role}.` : 'Participation annulée.';
+          $('notice').textContent = join ? `Tu participes à cet évènement : ${role}, ${hmText(from)}–${hmText(to)}.` : 'Participation annulée.';
         } catch (err) {
           $('notice').textContent = `Impossible d'enregistrer : ${err instanceof TypeError ? 'pas de connexion à l\'agenda partagé' : err.message}.`;
         }

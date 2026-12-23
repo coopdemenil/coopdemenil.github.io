@@ -682,3 +682,29 @@ nav.commission-articles b { font-size: var(--fs-item); }
 #content .event-role-btn:active { background: #fff; color: #000; }
 /* Accueil : rôle sur mes prochains évènements */
 .home-event-role strong { color: var(--fg); font-weight: 400; }
+
+/* ========== Livraisons et récup pain : créneaux où l'on s'inscrit ========== */
+#content .planning-drops li { align-items: flex-start; gap: 8px; margin-top: 8px; padding: 8px 0 0; border-top: 1px solid rgba(255,255,255,.08); }
+.planning-drop-what { flex: 1; min-width: 0; }
+.planning-drop-what small { display: block; margin-top: 2px; color: var(--muted, #9a9a9a); font-size: var(--fs-label); }
+.planning-drop-what small strong { color: var(--fg); font-family: var(--font-title); font-weight: 700; }
+.planning-drops li.is-mine .planning-drop-what small strong { color: #a0debc; }
+#content .planning-drop-btn { flex: none; width: auto; min-height: 0; margin: 0; padding: 5px 10px; border-radius: 7px; font-size: var(--fs-label); }
+#content .planning-drop-btn.soft { background: var(--btn-soft); color: var(--btn-soft-fg); }
+
+/* ========== Évènements : horaires de présence ========== */
+.event-hours { font-style: normal; color: var(--muted, #9a9a9a); font-weight: 400; }
+.event-hours-row { display: flex; gap: 12px; margin: 0 0 12px; }
+.event-hours-row label { display: flex; align-items: center; gap: 6px; font-size: var(--fs-small, 14px); }
+#content .event-hours-row select { width: auto; margin: 0; padding: 6px 8px; background: #000; color: #fff; border: 1px solid #fff; border-radius: 8px; font: inherit; }
+#content [data-picker] > .planning-btn { width: auto; padding: 8px 18px; }
+#content [data-picker] .event-role-list { margin-bottom: 14px; }
+/* Horaires de présence : ligne compacte, mêmes pastilles que les rôles */
+#content [data-picker] > p { margin: 0 0 8px; }
+#content .event-hours-row { align-items: center; gap: 10px; margin: 0 0 16px; }
+#content .event-hours-row label { gap: 8px; margin: 0; color: var(--muted, #9a9a9a); font-size: var(--fs-label, 13px); }
+#content .event-hours-row select { min-width: 0; height: auto; padding: 5px 34px 5px 14px; border-radius: 999px; font-size: var(--fs-label, 13px); line-height: 1.3;
+  -webkit-appearance: none; appearance: none;
+  background: #000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 14px center; }
+#content [data-picker] > .planning-btn { padding: 7px 16px; font-size: var(--fs-label, 13px); border-radius: 999px; }
+#content [data-picker] > .planning-btn:disabled { opacity: .35; cursor: default; }
