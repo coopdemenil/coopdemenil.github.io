@@ -279,7 +279,7 @@ Sur un créneau à venir, glisser la carte vers la gauche fait apparaître **+ L
 
 La page `/evenements` (protégée par le mot de passe de l'app) affiche les évènements des 31 prochains jours de l'agenda Google principal du compte de la coopérative. Le même Apps Script les lit (`?action=events`) et ne renvoie que le titre, les horaires et le lieu, jamais la description ni les invités. Pour ajouter un évènement, il suffit de le créer dans Google Agenda avec le compte de la coopérative.
 
-Sous chaque évènement, **Participer** ajoute son pseudo (le même que pour les shifts) à l'équipe, affichée « Équipe : … » ; **Ne plus participer** le retire. Les participations sont gardées dans l'onglet « Participants » du Sheet du planning (clé de l'évènement, évènement, date, pseudo, inscrit le), créé automatiquement. L'accueil affiche « Mes prochains évènements », ceux où l'on participe.
+Sous chaque évènement, **Participer** demande un rôle (Cuisine, Bar, Merch, Accueil, SO, Intervention, Audiovisuel, Comm) puis ajoute son pseudo (le même que pour les shifts) à l'équipe, affichée « Équipe : … » avec le rôle de chacun·e ; « changer » permet de prendre un autre rôle (colonne « rôle » de l'onglet Participants) ; **Ne plus participer** le retire. Les participations sont gardées dans l'onglet « Participants » du Sheet du planning (clé de l'évènement, évènement, date, pseudo, inscrit le), créé automatiquement. L'accueil affiche « Mes prochains évènements », ceux où l'on participe.
 
 ## Menu du bas
 

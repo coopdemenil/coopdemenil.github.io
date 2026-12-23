@@ -10,7 +10,7 @@
 // Toutes les actions du planning renvoient { signups, deliveries }.
 // - ?action=events                                    → évènements de l'agenda Google de la coopérative, 31 jours,
 //                                                        chacun avec sa description et son équipe (pseudos des participants)
-// - ?action=join&event=<clé>&name=…  /  ?action=leave&event=<clé>&name=…   → participer / ne plus participer
+// - ?action=join&event=<clé>&name=…&role=Bar  /  ?action=leave&event=<clé>&name=…   → participer (avec un rôle) / ne plus participer
 //
 // Installation et mise à jour (depuis le compte de la coopérative) : voir le README,
 // « Articles des commissions » et « Planning des permanences ».
@@ -20,6 +20,8 @@ const PLANNING_SHEET_ID = 'COLLER_ICI_L_IDENTIFIANT_DU_SHEET_PLANNING';
 const PLANNING_TAB = 'Planning';
 const DELIVERIES_TAB = 'Livraisons';
 const PARTICIPANTS_TAB = 'Participants';
+// Rôles possibles pour participer à un évènement (mêmes noms que dans evenements.html).
+const ROLES = ['Cuisine', 'Bar', 'Merch', 'Accueil', 'SO', 'Intervention', 'Audiovisuel', 'Comm'];
 
 const TZ = 'Europe/Paris';
 const DAYS_AHEAD = 30;                                   // aujourd'hui + 30 jours = 31 jours ouverts
@@ -213,8 +215,11 @@ function calendarEvents() {
 }
 
 function listEvents() {
-  const team = {};
-  participantRows().forEach(r => { (team[r.key] = team[r.key] || []).push(r.name); });
+  const team = {}, roles = {};
+  participantRows().forEach(r => {
+    (team[r.key] = team[r.key] || []).push(r.name);
+    (roles[r.key] = roles[r.key] || []).push({ name: r.name, role: r.role });
+  });
   return calendarEvents().map(e => ({
     key: eventKey(e),
     title: e.getTitle(),
@@ -224,6 +229,7 @@ function listEvents() {
     location: e.getLocation() || '',
     description: plainText(e.getDescription()),
     team: team[eventKey(e)] || [],
+    teamRoles: roles[eventKey(e)] || [],
   }));
 }
 
@@ -245,24 +251,28 @@ function plainText(html) {
 
 // ---------- Participants aux évènements ----------
 // Onglet « Participants » : une ligne par personne et par évènement.
-// Colonnes : clé | évènement | date | pseudo | inscrit le.
+// Colonnes : clé | évènement | date | pseudo | inscrit le | rôle.
 
 function participantsSheet() {
-  return tab(PARTICIPANTS_TAB, ['clé', 'évènement', 'date', 'pseudo', 'inscrit le'], 'A:C');
+  const sh = tab(PARTICIPANTS_TAB, ['clé', 'évènement', 'date', 'pseudo', 'inscrit le', 'rôle'], 'A:C');
+  if (!sh.getRange(1, 6).getValue()) sh.getRange(1, 6).setValue('rôle');   // onglet créé avant l'ajout des rôles
+  return sh;
 }
 
 function participantRows() {
   const sh = participantsSheet();
   const n = sh.getLastRow() - 1;
   if (n < 1) return [];
-  return sh.getRange(2, 1, n, 4).getValues().map((r, i) => ({
-    row: i + 2, key: String(r[0]).trim(), name: String(r[3]).trim(),
+  return sh.getRange(2, 1, n, 6).getValues().map((r, i) => ({
+    row: i + 2, key: String(r[0]).trim(), name: String(r[3]).trim(), role: String(r[5] || '').trim(),
   })).filter(r => r.key && r.name);
 }
 
 function changeParticipation(p) {
   const key = String(p.event || ''), name = String(p.name || '').trim();
   if (!name || name.length > 40) throw new Error('pseudo manquant ou trop long');
+  const role = String(p.role || '').trim();
+  if (p.action === 'join' && ROLES.indexOf(role) < 0) throw new Error('rôle inconnu');
   const event = calendarEvents().find(e => eventKey(e) === key);
   if (!event) throw new Error('évènement introuvable');
 
@@ -271,10 +281,12 @@ function changeParticipation(p) {
   try {
     const mine = participantRows().filter(r => r.key === key && same(r.name, name));
     if (p.action === 'join') {
-      if (!mine.length) {
+      if (mine.length) {
+        participantsSheet().getRange(mine[0].row, 6).setValue(role);   // déjà inscrit·e : change de rôle
+      } else {
         const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
         const date = Utilities.formatDate(event.getStartTime(), TZ, 'yyyy-MM-dd');
-        participantsSheet().appendRow([key, event.getTitle(), date, name, now]);
+        participantsSheet().appendRow([key, event.getTitle(), date, name, now, role]);
       }
     } else {
       mine.reverse().forEach(r => participantsSheet().deleteRow(r.row));
