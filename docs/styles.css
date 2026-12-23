@@ -651,3 +651,32 @@ nav.commission-articles b { font-size: var(--fs-item); }
 /* Shifts à remplir : livraisons et récup pain du jour, sous les horaires */
 .planning-tofill-list { list-style: none; margin: 8px 0 0; padding: 0; font-size: var(--fs-small, 14px); color: var(--muted); }
 .planning-tofill-list li { margin-top: 3px; }
+
+/* ========= Évènements : rôles ========= */
+.event-role { font-style: normal; font-weight: 400; color: #a0debc; }
+.event-myrole { display: block; margin-top: 4px; }
+.event-myrole a { text-decoration: underline; text-underline-offset: 2px; }
+.event-roles { margin: -2px 0 8px; padding: 12px; border: 1px solid var(--rule, #333); border-radius: 8px; background: var(--card, #141414); }
+.event-roles p { margin: 0 0 8px; }
+.event-role-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.event-role-btn { width: 100%; min-height: 0; padding: 10px 8px; border: 1px solid #2f4d40; border-radius: 8px;
+  background: #12271e; color: var(--fg); font-size: var(--fs-small, 14px); text-align: left; }
+.event-role-btn.is-current { border-color: #a0debc; background: #17402f; }
+
+/* Évènements : même logique de couleurs que les shifts.
+   Je participe → vert vif (comme un shift où je suis inscrit·e) ; sinon → toujours le vert sombre d'un shift pris, jamais gris. */
+.event-card, .event-hero { background: color-mix(in srgb, #10271f 68%, #080808); border-left: 3px solid #5f8f78; }
+.event-card span, .event-hero small { color: #7fae96; }
+.event-card .planning-check { background: #3c5a4c; color: #e8f5ee; }
+.event-card.is-mine, .event-hero.is-mine { background: color-mix(in srgb, #10271f 70%, #a0debc); border-left-color: #a0debc; }
+.event-card.is-mine span, .event-hero.is-mine small { color: #a0debc; }
+.event-card.is-mine .planning-check { background: #a0debc; color: #0b1a14; }
+.event-card span.event-more { color: var(--fg); }
+/* Choix du rôle : petites pastilles noires à bordure blanche, sans cadre autour */
+#content .event-roles { margin: 0 0 10px; padding: 0; border: 0; background: none; }
+#content .event-roles p { margin: 0 0 6px; font-size: var(--fs-label, 12px); }
+#content .event-role-list { display: flex; flex-wrap: wrap; gap: 6px; }
+#content .event-role-btn { width: auto; min-height: 0; margin: 0; padding: 5px 10px; border: 1px solid #fff; border-radius: 999px;
+  background: #000; color: var(--fg); font: 400 13px/1.2 var(--font-text, inherit); letter-spacing: 0; text-align: center; }
+#content .event-role-btn.is-current { background: #fff; color: #000; }
+#content .event-role-btn:active { background: #fff; color: #000; }
