@@ -1,8 +1,8 @@
 // Service worker minimal : met en cache la coquille de l'app pour l'installation.
 // Les appels au Google Sheet passent toujours par le réseau.
-const CACHE = 'coop-scan-v146';
+const CACHE = 'coop-scan-v156';
 const SHELL = [
-  './', './index.html', './scanner', './scanner.html', './cartes', './cartes.html', './commissions', './commissions.html', './planning', './planning.html', './evenements', './evenements.html', './nav.js', './membre', './membre.html', './styles.css', './data.js', './app.js',
+  './', './index.html', './scanner', './scanner.html', './cartes', './cartes.html', './equipes', './equipes.html', './planning', './planning.html', './evenements', './evenements.html', './nav.js', './membre', './membre.html', './styles.css', './data.js', './app.js',
   './auth.js', './config.js', './install.js', './manifest.webmanifest', './icons/logo.jpg', './icons/flower.png', './icons/fist.png', './icons/favicon.png', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/scanner-180.png', './icons/scanner-192.png', './icons/scanner-favicon.png', './fonts/barlow-bold.ttf', './fonts/dm-sans.ttf',
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
   'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',

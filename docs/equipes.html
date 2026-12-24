@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Équipes &amp; Ressources · Coopérative de Ménilmontant</title>
+  <meta name="description" content="Les ressources des équipes de la Coopérative de Ménilmontant.">
+  <meta name="theme-color" content="#110d0d">
+  <link rel="icon" href="./icons/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="home-page">
+  <header class="home-header">
+    <svg class="petals" aria-hidden="true" viewBox="0 0 180 180" preserveAspectRatio="none"><path d="M37 0H128C95 22 71 42 17 61C2 66 -4 57 4 41C12 22 14 12 37 0M141 0H180V5C147 34 132 64 102 89C72 112 69 84 32 91C13 94 18 82 32 72C62 51 98 30 141 0M180 15V112C169 129 154 131 133 138C112 146 100 174 84 177C65 183 69 158 78 134C93 93 142 47 180 15M180 125V180H158Q152 163 180 125"/></svg>
+    <a class="home-brand-link" href="./" aria-label="Accueil"><h1 class="home-brand"><span>La Coopérative <i>de</i></span><strong>MÉNILMONTANT</strong></h1></a>
+  </header>
+
+  <!-- Mot de passe de l'app : la page n'affiche rien tant qu'elle n'est pas déverrouillée -->
+  <div id="login" class="commission-login"></div>
+
+  <main id="content" hidden>
+    <!-- Liste : une tuile par équipe -->
+    <section id="list">
+      <h2 class="home-section">Équipes & Ressources</h2>
+      <div id="tiles" class="commission-tiles"></div>
+    </section>
+
+    <!-- Fiche d'une équipe, ouverte au toucher d'une tuile (#epicerie, #travaux…) -->
+    <section id="detail" hidden>
+      <a class="commission-back" href="#"><span class="back-arrow" aria-hidden="true">←</span>Équipes &amp; Ressources</a>
+      <div id="detail-card" class="commission-card"></div>
+      <nav id="detail-articles" class="home-links commission-articles"></nav>
+    </section>
+
+    <!-- Article d'une équipe (#grossistes/protocole), lu en direct depuis son Google Doc -->
+    <section id="article" hidden>
+      <a id="article-back" class="commission-back" href="#"><span class="back-arrow" aria-hidden="true">←</span>Retour</a>
+      <article id="article-card" class="commission-article">
+        <p class="commission-article-label"></p>
+        <h2></h2>
+        <p class="commission-article-status small muted" aria-live="polite"></p>
+        <div class="commission-article-body"></div>
+        <a class="commission-article-source small" target="_blank" rel="noopener">Modifier dans Google Docs ↗</a>
+      </article>
+    </section>
+  </main>
+
+
+  <script src="./config.js"></script>
+  <script src="./auth.js"></script>
+  <script>
+    (async () => {
+      // Toutes les équipes ont les couleurs de l'app ; seul l'emoji les distingue.
+      const COMMISSIONS = [
+        { id: 'epicerie',      name: 'Épicerie',      emoji: '🛒', doc: '1IjDqK4tzTjU7qRFpAb-o8Kn6Akh7gohsSjg-G4HubDU' },
+        { id: 'grossistes',    name: 'Grossistes',    emoji: '📦', doc: '1Vctr2EcD9KpBwpJHQT0P__P5MxF7OcoGZ4enfbeSHhM',
+          articles: [
+            // doc : l'identifiant du Google Doc, rangé dans le dossier Drive lu par scripts/docs-proxy.gs.
+            { id: 'protocole', title: 'Protocole grossistes', doc: '15FuRSdbGM2FyaNJkkxy2S_t7G5NSQeisxYMjcbQxT5A' },
+          ] },
+        // doc (facultatif) : Google Doc de l'équipe, proposé en premier lien « Fiche équipe <nom> » (#communication/fiche).
+        { id: 'communication', name: 'Communication', emoji: '📣', doc: '1aJ97t3J3o9Yilflv8U6voB190B7X1cbRdGfj9b8xDHY' },
+        { id: 'jeunes',        name: 'Jeunes',        emoji: '🛹', doc: '15kXIOnAgPBw0NSMX2xr1cfV8q9hJJDrhT72Hfk3bscM' },
+        { id: 'evenements',    name: 'Évènements',    emoji: '🎉', doc: '1U4dNsHIM240-4Jz0XPmqowgOWbiN5MneLY7ZV8j78_I' },
+        { id: 'travaux',       name: 'Travaux',       emoji: '🔨', doc: '18gQdND10zfceBltjMwk_qDX__DKguvDBM1XDYKcmpes' },
+        { id: 'care',          name: 'Care',          emoji: '🫶', doc: '1LVvnFcqzMORz-a3YMSqG04S9dS5tFkpoQJYmqJdRYho' },
+        { id: 'recrutement',   name: 'Recrutement',   emoji: '🤝', doc: '1qJj3FgPhA46qlhsGOcTbkZ-6jwRiRaOFIkvEqMB7kmg' },
+        { id: 'merch',         name: 'Merch',         emoji: '👕', doc: '1QEX-GUE7WddpEmbYJWqvz1ffm63w4LL3mmgdTXcWXeY' },
+        { id: 'formations',    name: 'Formations',    emoji: '📚', doc: '1Ng9H68LZzJ72FPBZDWfyvBfKVGicnjjCUlAi579tpRQ' },
+        { id: 'audiovisuel',   name: 'Audiovisuel',   emoji: '🎬', doc: '1aKCkLCFE4LDVP89nK8folkGivnY20Q4yYkP-A1PJDn4' },
+      ];
+
+      // Le doc de l'équipe devient son premier article, comme le Protocole grossistes.
+      for (const c of COMMISSIONS) {
+        if (c.doc) c.articles = [{ id: 'fiche', title: `Fiche équipe ${c.name}`, doc: c.doc }, ...(c.articles || [])];
+      }
+
+      const style = () => '--ink:var(--accent);--bg:var(--card)';
+      // Tuiles par ordre alphabétique, accents compris (Évènements entre Épicerie et Formations).
+      COMMISSIONS.sort((x, y) => x.name.localeCompare(y.name, 'fr'));
+      document.getElementById('tiles').innerHTML = COMMISSIONS.map(c =>
+        `<a class="commission-tile" href="#${c.id}" style="${style(c)}">
+          <span class="commission-emoji" aria-hidden="true">${c.emoji}</span>
+          <span class="commission-name">${c.name}</span>
+          <span class="commission-arrow" aria-hidden="true">→</span>
+        </a>`).join('');
+
+      // Navigation par l'adresse : #grossistes (fiche) ou #grossistes/protocole (article).
+      // Le bouton retour du téléphone remonte d'un niveau.
+      const $ = id => document.getElementById(id);
+      function show() {
+        const [cid, aid] = location.hash.slice(1).split('/');
+        const c = COMMISSIONS.find(x => x.id === cid);
+        const a = c && aid && (c.articles || []).find(x => x.id === aid);
+        $('list').hidden = !!c;
+        $('detail').hidden = !c || !!a;
+        $('article').hidden = !a;
+        if (a) {
+          showArticle(c, a);
+          document.title = `${a.title} · ${c.name}`;
+        } else if (c) {
+          const arts = c.articles || [];
+          $('detail-card').setAttribute('style', style(c));
+          $('detail-card').innerHTML =
+            `<span class="commission-emoji big" aria-hidden="true">${c.emoji}</span>
+             <h2>${c.name}</h2>
+             ${arts.length ? '' : '<p class="muted">Pas encore de ressources disponibles.</p>'}`;
+          current = '';
+          $('detail-articles').innerHTML = arts.map(x =>
+            `<a href="#${c.id}/${x.id}"><span><b>${x.title}</b></span><span aria-hidden="true">→</span></a>`).join('');
+          document.title = `${c.name} · Équipes & Ressources`;
+        } else {
+          document.title = 'Équipes & Ressources · Coopérative de Ménilmontant';
+        }
+        scrollTo(0, 0);
+      }
+
+      // ---------- Article lu depuis un Google Doc ----------
+      // Les docs sont réservés au compte de la coopérative : l'app passe par l'Apps Script
+      // scripts/docs-proxy.gs, dont l'adresse (docsUrl) est chiffrée dans config.js.
+      // Le doc est relu à chaque ouverture ; la dernière version reste dans le téléphone pour le hors-ligne.
+      let current = '';
+      let docsUrl = '';
+      function showArticle(c, a) {
+        const card = $('article-card');
+        current = a.doc;
+        card.setAttribute('style', style(c));
+        $('article-back').href = `#${c.id}`;
+        $('article-back').innerHTML = '<span class="back-arrow" aria-hidden="true">←</span>';
+        $('article-back').append(c.name);
+        card.querySelector('.commission-article-label').textContent = `${c.emoji} ${c.name}`;
+        card.querySelector('h2').textContent = a.title;
+        loadDoc(a.doc, card);
+      }
+
+      // Affiche un Google Doc dans box (fiche d'équipe ou article) : version enregistrée d'abord, puis la dernière.
+      function loadDoc(docId, box) {
+        const a = { doc: docId };
+        current = docId;
+        box.querySelector('.commission-article-source').href = `https://docs.google.com/document/d/${docId}/edit`;
+        const body = box.querySelector('.commission-article-body');
+        const status = box.querySelector('.commission-article-status');
+        const key = `gdoc:${docId}`;
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(key)); } catch (_) {}
+        body.replaceChildren(...(saved ? renderDoc(saved.html) : []));
+        status.textContent = saved ? 'Mise à jour…' : 'Chargement…';
+
+        if (!docsUrl) {
+          status.textContent = saved
+            ? 'Lecteur de documents pas encore configuré : version enregistrée.'
+            : 'Lecteur de documents pas encore configuré (voir le README, « Articles des équipes »).';
+          return;
+        }
+        fetch(`${docsUrl}?doc=${encodeURIComponent(a.doc)}`, { cache: 'no-store' })
+          .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(({ html, error }) => {
+            if (error) throw new Error(error);
+            if (current !== a.doc) return;   // on a changé de page entre-temps
+            body.replaceChildren(...renderDoc(html));
+            status.textContent = '';
+            try { localStorage.setItem(key, JSON.stringify({ html, at: Date.now() })); } catch (_) {}
+          })
+          .catch(err => {
+            if (current !== a.doc) return;
+            // Sans réseau : « hors ligne ». Sinon, la raison donnée par le script (document hors du dossier…)
+            // ou « accès refusé » quand Google renvoie une page de connexion au lieu du contenu.
+            const reason = !navigator.onLine ? 'hors ligne'
+              : err instanceof TypeError ? 'le lecteur de documents refuse l\'accès (vérifie le déploiement Apps Script)'
+              : err.message;
+            status.textContent = saved
+              ? `Version du ${new Date(saved.at).toLocaleDateString('fr-FR')} : ${reason}.`
+              : `Impossible de charger le document : ${reason}.`;
+          });
+      }
+
+      // Transforme l'export HTML de Google Docs en éléments propres, dans la typo de l'app.
+      // On recrée chaque élément avec textContent : aucun HTML du doc n'est injecté tel quel.
+      function renderDoc(html) {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        // Classes que Google utilise pour le gras et l'italique (déclarées dans son <style>).
+        const css = [...doc.querySelectorAll('style')].map(s => s.textContent).join('');
+        const bold = new Set(), italic = new Set();
+        for (const [, cls, rules] of css.matchAll(/\.(c\d+)\{([^}]*)\}/g)) {
+          if (/font-weight:\s*(700|bold)/.test(rules)) bold.add(cls);
+          if (/font-style:\s*italic/.test(rules)) italic.add(cls);
+        }
+        const has = (el, set) => [...el.classList].some(k => set.has(k));
+
+        // Google réécrit les liens en https://www.google.com/url?q=… : on garde la vraie adresse.
+        const realUrl = href => {
+          try {
+            const u = new URL(href);
+            const target = u.hostname.endsWith('google.com') && u.pathname === '/url' ? u.searchParams.get('q') : href;
+            return /^https?:\/\//.test(target) ? target : null;
+          } catch (_) { return null; }
+        };
+
+        // Contenu d'un paragraphe : texte, gras, italique, liens.
+        const inline = (el, into) => {
+          for (const n of el.childNodes) {
+            if (n.nodeType === 3) { into.append(n.textContent.replace(/\u00a0/g, ' ')); continue; }
+            if (n.nodeType !== 1) continue;
+            if (n.tagName === 'A') {
+              const url = realUrl(n.getAttribute('href') || '');
+              if (!url) { inline(n, into); continue; }
+              const a = document.createElement('a');
+              a.href = url; a.target = '_blank'; a.rel = 'noopener';
+              a.textContent = n.textContent;
+              into.append(a);
+            } else if (n.tagName === 'BR') {
+              into.append(document.createElement('br'));
+            } else if (n.tagName === 'SPAN' && (has(n, bold) || has(n, italic))) {
+              const w = document.createElement(has(n, bold) ? 'strong' : 'em');
+              inline(n, w);
+              into.append(w);
+            } else {
+              inline(n, into);
+            }
+          }
+        };
+
+        const out = [];
+        let list = null;   // liste à puces en cours
+        const addItem = (fill) => {
+          if (!list) { list = document.createElement('ul'); out.push(list); }
+          const li = document.createElement('li'); fill(li); list.append(li);
+        };
+        for (const el of doc.body.children) {
+          const text = el.textContent.replace(/\u00a0/g, ' ').trim();
+          if (!text) continue;   // lignes vides du doc
+          if (/^(UL|OL)$/.test(el.tagName)) {
+            for (const li of el.querySelectorAll('li')) addItem(x => inline(li, x));
+            continue;
+          }
+          // « - texte » tapé à la main : une puce.
+          if (el.tagName === 'P' && /^[-–•]\s/.test(text)) {
+            addItem(x => { inline(el, x); x.firstChild && x.firstChild.nodeType === 3 && (x.firstChild.textContent = x.firstChild.textContent.replace(/^\s*[-–•]\s*/, '')); });
+            continue;
+          }
+          list = null;
+          // Titre du doc, ou paragraphe entièrement en gras (ex. le nom d'un grossiste) : un intertitre.
+          const spans = [...el.querySelectorAll('span')].filter(s => s.textContent.trim());
+          const heading = /^H[1-6]$/.test(el.tagName) || (spans.length && spans.every(s => has(s, bold)) && text.length < 60);
+          const node = document.createElement(heading ? 'h3' : 'p');
+          if (heading) node.textContent = text; else inline(el, node);
+          out.push(node);
+        }
+        return out;
+      }
+      // Déverrouillage : même mot de passe que le scanner et la liste des cartes.
+      function start(config) {
+        docsUrl = config.docsUrl || '';
+        document.getElementById('content').hidden = false;
+        window.addEventListener('hashchange', show);
+        show();
+      }
+      try {
+        const config = await window.CoopAuth.unlockStored();
+        if (config) start(config);
+        else window.CoopAuth.requireLogin(document.getElementById('login'), start);
+      } catch (err) {
+        // Jamais de page vide : on affiche ce qui bloque.
+        document.getElementById('login').textContent = `Impossible d'ouvrir la page : ${err.message}`;
+      }
+
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    })();
+  </script>
+  <script src="./nav.js"></script>
+</body>
+</html>

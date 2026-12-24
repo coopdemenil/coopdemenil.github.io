@@ -588,6 +588,9 @@ nav.commission-articles a { margin: 0; padding: 14px 0; background: none; border
 nav.commission-articles b { font-size: var(--fs-item); }
 /* Menu du bas : l'icône Évènements est une étoile rouge pleine */
 .tabbar a[data-tab="evenements"] svg { fill: #b91722; stroke: #b91722; }
+/* Équipes : personnes qui se tiennent la main, têtes pleines, traits épais */
+.tabbar a[data-tab="equipes"] svg { fill: none; stroke: #b91722; stroke-width: 1.5; }
+.tabbar a[data-tab="equipes"] svg path { fill: none; }
 /* Menu du bas : le poing rouge des Commissions s'affiche à pleine couleur */
 .tabbar a img { opacity: 1; }
 /* Menu du bas : libellés et icônes ne changent pas ; l'onglet actif se repère au trait rouge sous son libellé */
@@ -710,3 +713,5 @@ nav.commission-articles b { font-size: var(--fs-item); }
 #content [data-picker] > .planning-btn:disabled { opacity: .35; cursor: default; }
 /* Évènements : équipe sur plusieurs lignes, une par rôle */
 .event-team-role { padding-left: 10px; }
+/* Liens retour des équipes : un peu d'air entre la flèche et le texte */
+.back-arrow { display: inline-block; margin-right: 10px; }

@@ -222,9 +222,9 @@ L'app demande un mot de passe à l'ouverture. Il ne sert pas seulement à masque
 
 Limites à connaître : la page est publique, donc quelqu'un peut télécharger `config.js` et tenter des mots de passe hors ligne. Choisir une phrase longue. Et le Sheet reste lisible par quiconque connaît son URL, le mot de passe protège l'app, pas la feuille.
 
-## Articles des commissions
+## Articles des équipes
 
-La page `/commissions` (protégée par le mot de passe de l'app) affiche des articles dont le contenu vient de Google Docs. Les docs sont réservés au compte de la coopérative : l'app passe par un petit Apps Script, [`scripts/docs-proxy.gs`](scripts/docs-proxy.gs), qui tourne avec ce compte et ne lit que les docs d'un dossier Drive précis. Modifier le doc met l'article à jour à sa prochaine ouverture.
+La page `/equipes` (protégée par le mot de passe de l'app) affiche des articles dont le contenu vient de Google Docs. Les docs sont réservés au compte de la coopérative : l'app passe par un petit Apps Script, [`scripts/docs-proxy.gs`](scripts/docs-proxy.gs), qui tourne avec ce compte et ne lit que les docs d'un dossier Drive précis. Modifier le doc met l'article à jour à sa prochaine ouverture.
 
 ### Installation, une seule fois (depuis le compte de la coopérative)
 
@@ -246,7 +246,7 @@ La page `/commissions` (protégée par le mot de passe de l'app) affiche des art
 ### Ajouter un article
 
 1. Créer le Google Doc dans le dossier de l'app (ou l'y déplacer).
-2. Dans [`docs/commissions.html`](docs/commissions.html), ajouter `{ id: 'mon-article', title: 'Mon article', doc: '<identifiant du doc>' }` dans `articles` de la commission. L'identifiant est la partie de l'adresse du doc entre `/d/` et `/edit`.
+2. Dans [`docs/equipes.html`](docs/equipes.html), ajouter `{ id: 'mon-article', title: 'Mon article', doc: '<identifiant du doc>' }` dans `articles` de l'équipe. L'identifiant est la partie de l'adresse du doc entre `/d/` et `/edit`.
 
 Rien à redéployer côté Apps Script : il lit tout doc du dossier.
 
@@ -285,7 +285,7 @@ Sous chaque évènement, **Participer** demande un rôle (Cuisine, Bar, Merch, A
 
 ## Menu du bas
 
-[`docs/nav.js`](docs/nav.js) ajoute la barre d'onglets Shifts · Évènements · Scanner · Commissions sur les pages de l'app (accueil, planning, évènements, scanner, commissions, cartes). Pour l'ajouter à une page : `<script src="./nav.js"></script>` avant `</body>`.
+[`docs/nav.js`](docs/nav.js) ajoute la barre d'onglets Shifts · Évènements · Scanner · Équipes sur les pages de l'app (accueil, planning, évènements, scanner, équipes, cartes). Pour l'ajouter à une page : `<script src="./nav.js"></script>` avant `</body>`.
 
 ## Mettre à jour le script après une modification de `scripts/docs-proxy.gs`
 
