@@ -203,7 +203,7 @@ async function init() {
 $('#logout')?.addEventListener('click', (e) => {
   e.preventDefault();
   Auth.forget();
-  // Articles des commissions gardés pour le hors-ligne : ils ne doivent pas rester lisibles sans mot de passe.
+  // Articles des équipes gardés pour le hors-ligne : ils ne doivent pas rester lisibles sans mot de passe.
   try { Object.keys(localStorage).filter(k => k.startsWith('gdoc:')).forEach(k => localStorage.removeItem(k)); } catch {}
   location.href = location.pathname;
 });

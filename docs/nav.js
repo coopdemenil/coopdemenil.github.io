@@ -6,7 +6,7 @@
     { href: './planning', page: 'planning', label: 'Shifts', path: 'M3 6H21V21H3ZM7 3V8M17 3V8M3 11H21' },
     { href: './evenements', page: 'evenements', label: 'Évènements', path: 'M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z' },
     { href: './scanner', page: 'scanner', label: 'Scanner', path: 'M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16M7 12H17' },
-    { href: './commissions', page: 'commissions', label: 'Commissions', icon: './icons/fist.png' },
+    { href: './equipes', page: 'equipes', label: 'Équipes', path: 'M3 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M10 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M17 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M5 8.5V15M5 15L3 21M5 15L7 21M12 8.5V15M12 15L10 21M12 15L14 21M19 8.5V15M19 15L17 21M19 15L21 21M2 13L5 9.5L8.5 13L12 9.5L15.5 13L19 9.5L22 13' },
   ];
   // /planning, /planning.html ou /planning?… → « planning »
   // L'accueil est servi sur / ou /index.html : les deux donnent « ».
